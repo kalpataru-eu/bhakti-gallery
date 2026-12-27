@@ -10,7 +10,8 @@ Live: https://albums.vaisnava.org. Repo: kalpataru-eu/bhakti-gallery. Works on m
 
 ## Running the app locally
 
-Needs real Google, Redis and (for emailed links) Resend access. Copy `.env.example` to `.env.local`,
+Needs real Google and Redis access. `RESEND_API_KEY` must be set or the app does not start;
+any placeholder works, then only Google sign-in works locally. Copy `.env.example` to `.env.local`,
 fill it with values Victor shares privately, then `npm run dev` and open http://localhost:3000
 (already registered as a Google sign-in address). Your email must be on the permission sheet.
 
@@ -34,3 +35,4 @@ Without the values, work against the tests: they use a fake Drive and an in-memo
 - State and open items: `.claude/memory/`
 - Google Cloud project `bhakti-gallery-519015`; Vercel project `kalpataru/bhakti-gallery`;
   DNS for vaisnava.org in Cloudflare. Changes there go through Victor.
+- What is next: `docs/HANDOVER.md`
