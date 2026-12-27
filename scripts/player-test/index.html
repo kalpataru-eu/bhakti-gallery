@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bhakti Gallery player test</title>
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; margin: 0 auto; padding: 12px; max-width: 700px; }
+  h2 { margin: 28px 0 8px; }
+  .item { border: 1px solid #bbb; border-radius: 8px; padding: 10px; margin: 10px 0; }
+  .label { overflow-wrap: anywhere; }
+  audio, iframe, img { display: block; width: 100%; margin: 8px 0; }
+  iframe { aspect-ratio: 16 / 9; border: 0; }
+  img { height: auto; }
+  .status { font-weight: 700; margin: 4px 0; overflow-wrap: anywhere; }
+  .pass { color: #0a6b24; }
+  .fail { color: #b00020; }
+  button { font: inherit; min-height: 44px; padding: 8px 14px; margin: 4px 6px 4px 0; }
+  ol { padding-left: 20px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>Player test</h1>
+<p id="note">Loading samples.json...</p>
+
+<h2>Play next (lock the screen)</h2>
+<div class="item" id="playlist"></div>
+<h2>Audio</h2>
+<div id="audio"></div>
+<h2>Video (Drive preview)</h2>
+<div id="video"></div>
+<h2>Photos (Drive thumbnail)</h2>
+<div id="photo"></div>
+
+<script>
+const ERRORS = {1: "aborted", 2: "network", 3: "decode", 4: "source not supported"};
+const audioUrl = f => `https://drive.usercontent.google.com/download?id=${f.id}&export=download&confirm=t`;
+
+function el(tag, props = {}, parent) {
+  const node = Object.assign(document.createElement(tag), props);
+  if (parent) parent.append(node);
+  return node;
+}
+
+function label(f, parent) {
+  const p = el("div", {className: "label"}, parent);
+  el("b", {textContent: f.format}, p);
+  p.append(` | ${f.name} | ${(f.size / 1048576).toFixed(1)} MB`);
+}
+
+function status(parent, text) {
+  const node = el("div", {className: "status", textContent: text}, parent);
+  return (message, result) => {
+    node.textContent = message;
+    node.className = "status " + (result || "");
+  };
+}
+
+function openLink(f, parent) {
+  el("a", {href: `https://drive.google.com/file/d/${f.id}/view`, target: "_blank",
+           textContent: "Open in Drive"}, parent);
+}
+
+function watch(audio, set) {
+  audio.addEventListener("canplay", () => set("PASS: can play", "pass"));
+  audio.addEventListener("playing", () => set("PASS: playing", "pass"));
+  audio.addEventListener("seeked", () => set(`PASS: seeked to ${Math.round(audio.currentTime)} s`, "pass"));
+  audio.addEventListener("error", () => {
+    const code = audio.error && audio.error.code;
+    set(`FAIL: error.code ${code} (${ERRORS[code] || "unknown"})`, "fail");
+  });
+}
+
+function addAudio(f) {
+  const box = el("div", {className: "item"}, document.getElementById("audio"));
+  label(f, box);
+  const audio = el("audio", {controls: true, preload: "metadata"}, box);
+  const set = status(box, "waiting (press play if this stays)");
+  watch(audio, set);
+  audio.src = audioUrl(f);
+  openLink(f, box);
+}
+
+function addPlaylist(tracks) {
+  const box = document.getElementById("playlist");
+  if (!tracks.length) { box.textContent = "No folder with three MP3 files found."; return; }
+  el("div", {textContent: "Press Play, then \"Skip to last 15 s\", then lock the screen. The next track must start by itself."}, box);
+  const now = el("div", {}, box);
+  const audio = el("audio", {controls: true, preload: "metadata"}, box);
+  const start = el("button", {type: "button", textContent: "Play from track 1"}, box);
+  const skip = el("button", {type: "button", textContent: "Skip to last 15 s"}, box);
+  const set = status(box, "waiting");
+  const log = el("ol", {}, box);
+  const note = text => el("li", {textContent: `${new Date().toLocaleTimeString()} ${text}`}, log);
+  let index = 0;
+
+  function load(i) {
+    index = i;
+    now.textContent = "";
+    label({...tracks[i], format: `MP3 track ${i + 1} of ${tracks.length}`}, now);
+    audio.src = audioUrl(tracks[i]);
+  }
+  function play() {
+    audio.play().catch(e => {
+      set(`FAIL: play() refused on track ${index + 1}: ${e.name}`, "fail");
+      note(`track ${index + 1} refused: ${e.name}`);
+    });
+  }
+  watch(audio, set);
+  audio.addEventListener("playing", () => {
+    note(`track ${index + 1} playing${document.hidden ? " (screen locked or hidden)" : ""}`);
+  });
+  audio.addEventListener("error", () => note(`track ${index + 1} error.code ${audio.error && audio.error.code}`));
+  audio.addEventListener("ended", () => {
+    note(`track ${index + 1} ended`);
+    if (index + 1 < tracks.length) { load(index + 1); play(); }
+    else note("end of list");
+  });
+  start.addEventListener("click", () => { load(0); play(); });
+  skip.addEventListener("click", () => {
+    if (Number.isFinite(audio.duration)) audio.currentTime = Math.max(0, audio.duration - 15);
+    else set("press Play first, the length is not known yet");
+  });
+  load(0);
+}
+
+function addVideo(f) {
+  const box = el("div", {className: "item"}, document.getElementById("video"));
+  label(f, box);
+  el("iframe", {src: `https://drive.google.com/file/d/${f.id}/preview`, allow: "autoplay; fullscreen",
+                allowFullscreen: true, loading: "lazy", title: f.format}, box);
+  el("div", {className: "status", textContent: "Judge by eye: press play, then seek. The page cannot see inside the Drive player."}, box);
+  openLink(f, box);
+}
+
+function addPhoto(f) {
+  const box = el("div", {className: "item"}, document.getElementById("photo"));
+  label(f, box);
+  for (const width of [400, 2048]) {
+    const set = status(box, `w${width}: loading`);
+    const img = el("img", {alt: `${f.format} w${width}`}, box);
+    img.onload = () => set(`w${width} PASS: ${img.naturalWidth} x ${img.naturalHeight}`, "pass");
+    img.onerror = () => set(`w${width} FAIL: image did not load`, "fail");
+    img.src = `https://drive.google.com/thumbnail?id=${f.id}&sz=w${width}`;
+  }
+  openLink(f, box);
+}
+
+fetch("samples.json", {cache: "no-store"})
+  .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+  .then(s => {
+    document.getElementById("note").textContent =
+      "Not found in the folder: " + (s.missing.join(", ") || "nothing");
+    addPlaylist(s.playlist);
+    s.audio.forEach(addAudio);
+    s.video.forEach(addVideo);
+    s.photo.forEach(addPhoto);
+  })
+  .catch(e => {
+    const note = document.getElementById("note");
+    note.textContent = `FAIL: could not load samples.json (${e.message})`;
+    note.className = "status fail";
+  });
+</script>
+</body>
+</html>
