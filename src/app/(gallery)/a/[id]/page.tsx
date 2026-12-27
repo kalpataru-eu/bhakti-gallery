@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { getLibrary } from "@/lib/drive/client";
 import { driveViewUrl } from "@/lib/drive/types";
-import { env } from "@/lib/env";
 import { requireMember } from "@/lib/member";
 
 // No loading.tsx above this page: a streamed response cannot answer 404.
@@ -43,7 +42,6 @@ export default async function AudioPage({ params, searchParams }: Props) {
       key={`${item.id} ${from ?? ""}`}
       tracks={start < 0 ? [{ id: item.id, name: item.name }] : tracks}
       start={Math.max(start, 0)}
-      apiKey={env("GOOGLE_API_KEY")}
     />
   );
 }

@@ -14,14 +14,14 @@ users, were not stated.
 - Only listed emails get into the gallery. All of them see the same content.
 - Browse the folder tree of "Bhakti Archive BG (Public)" as it is on Drive.
 - Photos: thumbnail grid and a full-size viewer with previous/next.
-- Videos and audio: play in Google Drive's embedded player.
+- Videos play in Google Drive's embedded player, audio in our own.
 - A new file on Drive shows up without anyone touching the app.
 - Admins change the email list without a developer.
 
 ## Non-goals
 
 - No upload, edit, delete, comments or download button.
-- No video or audio bytes through our server, and no transcoding.
+- No video bytes through our server (audio does pass through, see Players), and no transcoding.
 - No documents, archives, fonts or other non-media files.
 - No search in the first version; it comes with the catalogue (Victor chose "gallery first").
 - No per-user or per-group folders.
@@ -83,16 +83,18 @@ player page. Works on a phone. Interface in Bulgarian (Claude's call).
 **Players.** Video: iframe of `https://drive.google.com/file/d/<id>/preview`.
 
 Audio: our own player with play-next through a folder (Victor, 2026-12-27:
-"play next needed"), an `<audio>` element fed straight from Google through the
-Drive API (`https://www.googleapis.com/drive/v3/files/<id>?alt=media&supportsAllDrives=true&key=<KEY>`),
-so no bytes pass through our server. The direct download link first planned
-does not work from another site. The key (`GOOGLE_API_KEY`) is a browser key
-restricted by referrer: it reaches only an audio page a member has opened,
-never a public page or the JavaScript bundle, and the player must send the
-referrer. On an error the player retries once, then shows "Отвори в Drive".
-The browser's download control is off (`controlsList="nodownload"`). WMA and
-RealAudio get an "Open in Drive" link. Lock-screen and background playback on
-a phone are part of the test.
+"play next needed"), an `<audio>` element fed by the gallery itself,
+`/api/audio/<id>` (Victor approved streaming on 2026-12-27). The browser first
+fetched straight from Google with a public key, which Google refuses with 403
+"automated queries", as it does the direct download link. The route checks the
+session and the email list and that the id is a playable recording inside the
+Public folder, then passes the bytes on from Drive with the service account,
+never holding the whole file. A range request gets at most 4 MB (206), so no
+answer outlives the function's time limit; the player asks for the rest. On an
+error the player retries once, then shows "Отвори в Drive". The browser's
+download control is off (`controlsList="nodownload"`). WMA and RealAudio get an
+"Open in Drive" link. Lock-screen and background playback on a phone are part
+of the test.
 
 Photos: Drive thumbnail URLs at
 grid and screen size (`https://drive.google.com/thumbnail?id=<id>&sz=w<px>`,
@@ -114,7 +116,7 @@ The plan starts by testing these on real files, before building pages:
 3. The thumbnail URL at both sizes.
 
 **If a player test fails** for a format or device, that file gets an "Open in
-Drive" link; nothing is converted or streamed by us (Claude's call).
+Drive" link; nothing is converted (Claude's call).
 
 ## Later, not in the first version
 
