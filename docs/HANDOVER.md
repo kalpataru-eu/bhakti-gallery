@@ -18,14 +18,14 @@ Drive's video player, audio player with play-next, type filter. Merges to `main`
 - Shortcut folders do not play as one list.
 
 ## Later (second project)
-A metadata catalogue of the material (speaker, date, place, event, topic, language) with search and
-filters. See "Later, not in the first version" in the design spec. Design it before building.
+A metadata catalogue with search and filters. The database is ready and empty: see `docs/METADATA.md`.
+Design it before building.
 
 ## What needs Victor
 You have the code, merging and the local values. You do not have these accounts:
 - Vercel (live logs, environment variables, domains): a new or changed variable is added by him.
 - Google Cloud project `bhakti-gallery-519015` (OAuth client, service account).
-- Cloudflare DNS, Upstash, Resend.
+- Cloudflare DNS, Upstash, Resend, the Neon dashboard.
 Without logs, reproduce a live fault locally. If a change needs a new variable, add its name to
 `.env.example`, say so in the pull request and ask him before merging.
 
