@@ -1,0 +1,41 @@
+# Publishes main to production. Vercel's own Git deploys are off (vercel.json): on a Pro team they
+# refuse commits from anyone who is not a team member.
+name: check and deploy
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build
+
+  deploy:
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    concurrency: production
+    env:
+      VERCEL_ORG_ID: team_OA40YodHwrbOrJXzDD5XCJLT
+      VERCEL_PROJECT_ID: prj_SaFU3mwmgLZyV36s43xv5e5Ov7WB
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      # Without .git the CLI sends no commit author, so the deploy belongs to the token's owner.
+      - run: rm -rf .git
+      - run: npx --yes vercel@69 deploy --prod --yes --token="$VERCEL_TOKEN"

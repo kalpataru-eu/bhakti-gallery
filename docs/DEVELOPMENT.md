@@ -20,7 +20,8 @@ Without the values, work against the tests: they use a fake Drive and an in-memo
 
 ## Working rules
 
-- Branch from `main`, open a pull request. **A merge to `main` deploys to production.**
+- Branch from `main`, open a pull request. **A merge to `main` deploys to production**
+  through `.github/workflows/deploy.yml` (there are no preview deployments).
   Contributors with write access merge their own pull requests after tests and a local check.
 - Next.js here is newer than most training data: read `node_modules/next/dist/docs/` first (`AGENTS.md`).
 - Access control is the point of the app: only the Public folder, only listed emails. Do not loosen

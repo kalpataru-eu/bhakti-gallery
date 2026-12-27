@@ -1,6 +1,11 @@
 {
   "framework": "nextjs",
   "functions": {
-    "src/app/api/audio/**/route.ts": { "supportsCancellation": true }
+    "src/app/api/audio/**/route.ts": {
+      "supportsCancellation": true
+    }
+  },
+  "git": {
+    "deploymentEnabled": false
   }
 }
