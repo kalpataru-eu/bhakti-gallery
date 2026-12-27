@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  // The dev server logs request URLs, and an emailed link carries its token.
+  logging: { incomingRequests: { ignore: [/\/api\/auth\//] } },
+};
 
 export default nextConfig;
