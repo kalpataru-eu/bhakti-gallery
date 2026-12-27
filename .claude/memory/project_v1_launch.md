@@ -21,7 +21,7 @@ Open:
   stops at page end, no link back to page 1.
 - Player: no auto-skip after two failures, no back-to-folder link.
 - Shortcut folders do not play as one list.
-- No preview deployments since the Action route.
+- Preview deployments cannot sign in (production `BETTER_AUTH_URL`) and share production Redis.
 
 Same day, after launch:
 - Added: photo/video/audio filter (hourly folder index), audio stream `/api/audio/<id>`, developer docs.
@@ -31,5 +31,5 @@ Same day, after launch:
 
 Also open:
 - Signed-in audio playback on the live site is unconfirmed, desktop and iPhone.
-- Production deploys from GitHub Actions (token `bhakti-gallery.vercel-deploy`, project scope), not from
-  Vercel's Git link: Pro refuses commits by non-members, and Victor chose no paid seat (2026-12-27).
+- Vercel Pro builds a private-repo commit only if its author is a team member; only Victor is one.
+  Until `kripadham` gets a seat ($20/month) or another deploy route, his merges do not go live.
