@@ -83,11 +83,16 @@ player page. Works on a phone. Interface in Bulgarian (Claude's call).
 **Players.** Video: iframe of `https://drive.google.com/file/d/<id>/preview`.
 
 Audio: our own player with play-next through a folder (Victor, 2026-12-27:
-"play next needed"), an `<audio>` element fed straight from Google
-(`https://drive.usercontent.google.com/download?id=<id>`, not officially
-documented), so no bytes pass through our server. If that fails the tests, ask
-Victor before choosing another way. Lock-screen and background playback on a
-phone are part of the test. WMA and RealAudio get an "Open in Drive" link.
+"play next needed"), an `<audio>` element fed straight from Google through the
+Drive API (`https://www.googleapis.com/drive/v3/files/<id>?alt=media&supportsAllDrives=true&key=<KEY>`),
+so no bytes pass through our server. The direct download link first planned
+does not work from another site. The key (`GOOGLE_API_KEY`) is a browser key
+restricted by referrer: it reaches only an audio page a member has opened,
+never a public page or the JavaScript bundle, and the player must send the
+referrer. On an error the player retries once, then shows "Отвори в Drive".
+The browser's download control is off (`controlsList="nodownload"`). WMA and
+RealAudio get an "Open in Drive" link. Lock-screen and background playback on
+a phone are part of the test.
 
 Photos: Drive thumbnail URLs at
 grid and screen size (`https://drive.google.com/thumbnail?id=<id>&sz=w<px>`,

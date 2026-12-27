@@ -37,3 +37,7 @@ export function isDriveId(id: string): boolean {
 export function thumbUrl(id: string, width: number): string {
   return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${width}`;
 }
+
+export function driveViewUrl(id: string): string {
+  return `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+}

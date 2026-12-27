@@ -159,3 +159,59 @@ body:has(.viewer[open]) {
 .viewer .next {
   right: 0.75rem;
 }
+
+.video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  background: #000;
+}
+
+.player {
+  width: 100%;
+}
+
+.link {
+  text-decoration: underline;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.tracks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  list-style: none;
+}
+
+.controls button,
+.tracks button {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 2px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.tracks button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.tracks button[aria-current="true"] {
+  border-color: currentColor;
+  font-weight: 700;
+}
+
+.controls button[aria-disabled="true"] {
+  opacity: 0.3;
+  cursor: default;
+}

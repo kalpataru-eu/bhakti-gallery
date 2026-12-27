@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ROOT_ID } from "@/lib/drive/client";
-import type { Item } from "@/lib/drive/types";
+import { driveViewUrl, type Item } from "@/lib/drive/types";
 import { PhotoViewer } from "./PhotoViewer";
 
 const HOME = "Начало";
@@ -30,7 +30,7 @@ function Row({ item }: { item: Item }) {
   if (item.openInDrive) {
     return (
       <a
-        href={`https://drive.google.com/file/d/${item.id}/view`}
+        href={driveViewUrl(item.id)}
         target="_blank"
         rel="noopener noreferrer"
       >
