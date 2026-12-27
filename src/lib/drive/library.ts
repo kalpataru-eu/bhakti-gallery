@@ -1,7 +1,14 @@
-import { isDriveId, type DriveApi, type Item, type Kind, type RawFile } from "./types";
+import {
+  isDriveId,
+  type DriveApi,
+  type Item,
+  type Kind,
+  type RawFile,
+  type TypeFilter,
+} from "./types";
 
-const FOLDER = "application/vnd.google-apps.folder";
-const SHORTCUT = "application/vnd.google-apps.shortcut";
+export const FOLDER = "application/vnd.google-apps.folder";
+export const SHORTCUT = "application/vnd.google-apps.shortcut";
 const MAX_DEPTH = 50;
 // Shortcuts resolved at once; each takes several Drive requests.
 const PARALLEL = 5;
@@ -24,7 +31,7 @@ const OPEN_IN_DRIVE = new Set([
 
 const collator = new Intl.Collator("bg", { numeric: true });
 
-function kindOf(mimeType: string): Kind | null {
+export function kindOf(mimeType: string): Kind | null {
   if (mimeType === FOLDER) return "folder";
   if (HIDDEN.has(mimeType)) return null;
   if (OPEN_IN_DRIVE.has(mimeType) || mimeType === "application/ogg") return "audio";
@@ -161,15 +168,26 @@ export function createLibrary(api: DriveApi, rootId: string) {
   }
 
   /** All pages of a folder that is already known to be inside the root. */
-  async function ofKind(folderId: string, kind: Kind): Promise<Item[]> {
+  async function all(folderId: string, keep: (item: Item) => boolean) {
     const entries: Entry[] = [];
     let token: string | undefined;
     do {
       const result = await page(folderId, token);
-      entries.push(...result.entries.filter((e) => e.item.kind === kind));
+      entries.push(...result.entries.filter((e) => keep(e.item)));
       token = result.next;
     } while (token);
     return inOrder(unique(entries));
+  }
+
+  const ofKind = (folderId: string, kind: Kind) =>
+    all(folderId, (item) => item.kind === kind);
+
+  /** Everything that matches, in one go, so that no page comes out empty. */
+  async function filtered(folderId: string, { kind, folders }: TypeFilter) {
+    const items = await all(folderId, (item) =>
+      item.kind === "folder" ? (folders?.has(item.id) ?? true) : item.kind === kind,
+    );
+    return { items, next: undefined };
   }
 
   async function getItem(id: string): Promise<Item | null> {
@@ -180,15 +198,21 @@ export function createLibrary(api: DriveApi, rootId: string) {
   return {
     getItem,
 
-    async listFolder(id: string, pageToken?: string) {
+    /** One page of a folder, or with a filter all that matches it. */
+    async listFolder(id: string, pageToken?: string, filter?: TypeFilter) {
       const found = await resolve(id);
       if (!found || found.file.mimeType !== FOLDER) return null;
-      const { entries, next } = await pageOrFirst(found.file.id, pageToken);
+      let listed;
+      if (filter) {
+        listed = await filtered(found.file.id, filter);
+      } else {
+        const { entries, next } = await pageOrFirst(found.file.id, pageToken);
+        listed = { items: inOrder(unique(entries)), next };
+      }
       return {
         folder: { id: found.file.id, name: found.file.name },
         crumbs: found.chain.map(({ id, name }) => ({ id, name })),
-        items: inOrder(unique(entries)),
-        next,
+        ...listed,
       };
     },
 
