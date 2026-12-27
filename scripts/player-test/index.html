@@ -32,9 +32,10 @@
 <h2>Photos (Drive thumbnail)</h2>
 <div id="photo"></div>
 
+<script src="key.js"></script>
 <script>
 const ERRORS = {1: "aborted", 2: "network", 3: "decode", 4: "source not supported"};
-const audioUrl = f => `https://drive.usercontent.google.com/download?id=${f.id}&export=download&confirm=t`;
+const audioUrl = f => `https://www.googleapis.com/drive/v3/files/${f.id}?alt=media&supportsAllDrives=true&key=${window.DRIVE_KEY}`;
 
 function el(tag, props = {}, parent) {
   const node = Object.assign(document.createElement(tag), props);
@@ -99,6 +100,7 @@ function addPlaylist(tracks) {
     now.textContent = "";
     label({...tracks[i], format: `MP3 track ${i + 1} of ${tracks.length}`}, now);
     audio.src = audioUrl(tracks[i]);
+    set(`waiting for track ${i + 1}`);
   }
   function play() {
     audio.play().catch(e => {
