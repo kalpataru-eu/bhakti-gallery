@@ -5,7 +5,7 @@ import { createLibrary } from "./library";
 import { isDriveId, type DriveApi, type RawFile } from "./types";
 
 /** The "Public" folder. Nothing outside it is ever shown. */
-const ROOT_ID = "11UtL96J_VNquozEXiqGXbsvCG5dSN-QY";
+export const ROOT_ID = "11UtL96J_VNquozEXiqGXbsvCG5dSN-QY";
 const CACHE_SECONDS = 15 * 60;
 const PAGE_SIZE = 200;
 const FIELDS = "id,name,mimeType,size,parents,trashed,shortcutDetails(targetId)";

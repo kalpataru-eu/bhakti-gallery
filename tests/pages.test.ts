@@ -1,0 +1,162 @@
+import { createElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import FolderPage from "@/app/(gallery)/f/[id]/page";
+import RootPage from "@/app/(gallery)/page";
+import { swipeStep } from "@/components/PhotoViewer";
+import { createLibrary } from "@/lib/drive/library";
+import { thumbUrl, type DriveApi, type RawFile } from "@/lib/drive/types";
+
+const world = vi.hoisted(() => ({
+  calls: [] as string[],
+  member: true,
+  library: undefined as unknown,
+}));
+vi.mock("@/lib/member", () => ({
+  requireMember: async () => {
+    world.calls.push("member");
+    if (!world.member) throw new Error("redirected");
+    return { email: "listed@example.org" };
+  },
+}));
+vi.mock("@/lib/drive/client", async (original) => ({
+  ...(await original<typeof import("@/lib/drive/client")>()),
+  getLibrary: () => {
+    world.calls.push("library");
+    return world.library;
+  },
+}));
+
+const ROOT = "11UtL96J_VNquozEXiqGXbsvCG5dSN-QY";
+const FOLDER = "application/vnd.google-apps.folder";
+const NOT_FOUND = { digest: "NEXT_HTTP_ERROR_FALLBACK;404" };
+
+const file = (id: string, parent: string, mimeType: string, name = id): RawFile => ({
+  id,
+  name,
+  mimeType,
+  parents: [parent],
+});
+
+function use(files: RawFile[], next?: string) {
+  const all = [file(ROOT, "top", FOLDER, "Public"), ...files];
+  const list = vi.fn(async (folderId: string, pageToken?: string) => ({
+    files: all.filter((f) => f.parents?.includes(folderId)),
+    nextPageToken: pageToken ? undefined : next,
+  }));
+  const api: DriveApi = {
+    get: async (id) => all.find((f) => f.id === id) ?? null,
+    list,
+  };
+  world.library = createLibrary(api, ROOT);
+  return list;
+}
+
+const folder = (id: string, page?: string) =>
+  FolderPage({
+    params: Promise.resolve({ id }),
+    searchParams: Promise.resolve({ page }),
+  });
+const root = (page?: string) => RootPage({ searchParams: Promise.resolve({ page }) });
+const html = async (page: Promise<ReactElement>) =>
+  renderToStaticMarkup(createElement("main", null, await page));
+
+beforeEach(() => {
+  world.calls = [];
+  world.member = true;
+  use([]);
+});
+
+it("builds a thumbnail address", () => {
+  expect(thumbUrl("x", 400)).toBe("https://drive.google.com/thumbnail?id=x&sz=w400");
+});
+
+describe("folder pages", () => {
+  it("check the member before touching the library", async () => {
+    await root();
+    expect(world.calls).toEqual(["member", "library"]);
+    world.calls = [];
+    await folder(ROOT);
+    expect(world.calls).toEqual(["member", "library"]);
+  });
+
+  it("do nothing for a stranger", async () => {
+    world.member = false;
+    await expect(folder(ROOT)).rejects.toThrow("redirected");
+    await expect(root()).rejects.toThrow("redirected");
+    expect(world.calls).toEqual(["member", "member"]);
+  });
+
+  it("answer 404 for an unknown or outside id, and for a file", async () => {
+    use([
+      file("private", "top", FOLDER, "Private"),
+      file("pic", ROOT, "image/jpeg"),
+    ]);
+    for (const id of ["missing", "private", "pic", "bad id!"]) {
+      await expect(folder(id)).rejects.toMatchObject(NOT_FOUND);
+    }
+  });
+
+  it("show folders, photos, players and Drive links", async () => {
+    use([
+      file("sub", ROOT, FOLDER, "Киртан"),
+      file("pic", ROOT, "image/jpeg", "a.jpg"),
+      file("vid", ROOT, "video/mp4", "b.mp4"),
+      file("aud", ROOT, "audio/mpeg", "c.mp3"),
+      file("wma", ROOT, "audio/x-ms-wma", "d.wma"),
+    ]);
+    const out = await html(root());
+    expect(out).toContain('href="/f/sub"');
+    expect(out).toContain("Киртан");
+    expect(out).toContain(`src="${thumbUrl("pic", 400).replace("&", "&amp;")}"`);
+    expect(out).toContain('href="/v/vid"');
+    expect(out).toContain('href="/a/aud"');
+    expect(out).toContain('href="https://drive.google.com/file/d/wma/view"');
+    expect(out).toContain("Отвори в Drive");
+    expect(out).not.toContain('href="/a/wma"');
+    expect(out).not.toContain("Тук още няма файлове.");
+  });
+
+  it("show breadcrumbs back to the start", async () => {
+    use([file("sub", ROOT, FOLDER, "2019"), file("deep", "sub", FOLDER, "Май")]);
+    const out = await html(folder("deep"));
+    expect(out).toMatch(/href="\/"[^>]*>Начало</);
+    expect(out).toMatch(/href="\/f\/sub"[^>]*>2019</);
+    expect(out).toMatch(/<h1[^>]*>Май</);
+    expect(out).not.toContain("Public");
+  });
+
+  it("say so when a folder is empty", async () => {
+    const out = await html(root());
+    expect(out).toContain("Тук още няма файлове.");
+    expect(out).not.toContain("Още</a>");
+  });
+
+  it("offer the next page, even from an empty one", async () => {
+    use([], "t+2/=");
+    const out = await html(root());
+    expect(out).toContain('href="/?page=t%2B2%2F%3D"');
+    expect(out).toContain("Още</a>");
+    expect(out).not.toContain("Тук още няма файлове.");
+
+    use([file("sub", ROOT, FOLDER)], "two");
+    expect(await html(folder("sub"))).toContain('href="/f/sub?page=two"');
+  });
+
+  it("pass the page token to Drive, ignoring a repeated one", async () => {
+    const list = use([file("sub", ROOT, FOLDER)]);
+    await folder("sub", "two");
+    expect(list).toHaveBeenLastCalledWith("sub", "two");
+    await RootPage({ searchParams: Promise.resolve({ page: ["a", "b"] }) });
+    expect(list).toHaveBeenLastCalledWith(ROOT, undefined);
+  });
+});
+
+describe("swipe", () => {
+  it("moves on a mostly horizontal drag only", () => {
+    expect(swipeStep(-80, 10)).toBe(1);
+    expect(swipeStep(80, -10)).toBe(-1);
+    expect(swipeStep(20, 0)).toBe(0);
+    expect(swipeStep(60, 90)).toBe(0);
+  });
+});

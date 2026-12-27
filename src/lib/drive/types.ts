@@ -32,3 +32,8 @@ export interface DriveApi {
 export function isDriveId(id: string): boolean {
   return /^[A-Za-z0-9_-]{1,128}$/.test(id);
 }
+
+/** Drive's own thumbnail; the bytes go from Google to the browser. */
+export function thumbUrl(id: string, width: number): string {
+  return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${width}`;
+}
