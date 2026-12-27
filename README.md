@@ -1,5 +1,7 @@
 # Bhakti Gallery
 
+Live at https://albums.vaisnava.org (gallery.vaisnava.org redirects there; DNS: CNAMEs in Cloudflare, DNS only).
+
 Photos, videos and audio from the shared drive's Public folder, for the emails listed in the sheet
 "Bhakti Gallery — достъп" (shared drive, Admin folder, column A). Removal takes effect within 5 minutes.
 
