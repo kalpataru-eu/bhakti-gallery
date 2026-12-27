@@ -3,6 +3,8 @@ import { isDriveId, type DriveApi, type Item, type Kind, type RawFile } from "./
 const FOLDER = "application/vnd.google-apps.folder";
 const SHORTCUT = "application/vnd.google-apps.shortcut";
 const MAX_DEPTH = 50;
+// Shortcuts resolved at once; each takes several Drive requests.
+const PARALLEL = 5;
 
 // Image types Drive makes no thumbnail for.
 const HIDDEN = new Set([
@@ -51,6 +53,30 @@ function inOrder(items: Item[]): Item[] {
       Number(b.kind === "folder") - Number(a.kind === "folder") ||
       collator.compare(a.name, b.name),
   );
+}
+
+async function mapLimit<T, R>(values: T[], map: (value: T) => Promise<R>) {
+  const results: R[] = new Array(values.length);
+  const queue = values.entries();
+  const worker = async () => {
+    for (const [i, value] of queue) results[i] = await map(value);
+  };
+  await Promise.all(Array.from({ length: PARALLEL }, worker));
+  return results;
+}
+
+type Entry = { item: Item; viaShortcut: boolean };
+
+/** One entry per id, the real file winning over a shortcut to it. */
+function unique(entries: Entry[]): Item[] {
+  const byId = new Map<string, Entry>();
+  for (const entry of entries) {
+    const seen = byId.get(entry.item.id);
+    if (!seen || (seen.viaShortcut && !entry.viaShortcut)) {
+      byId.set(entry.item.id, entry);
+    }
+  }
+  return [...byId.values()].map((entry) => entry.item);
 }
 
 /** Everything handed out here is the root or descends from it. */
@@ -104,16 +130,34 @@ export function createLibrary(api: DriveApi, rootId: string) {
   /** One page of a folder that is already known to be inside the root. */
   async function page(folderId: string, pageToken?: string) {
     const { files, nextPageToken } = await api.list(folderId, pageToken);
-    const items = await Promise.all(
-      files.map(async (file) => {
-        // A page token is opaque: trust only what really sits in this folder.
-        if (file.trashed || !file.parents?.includes(folderId)) return null;
-        if (file.mimeType !== SHORTCUT) return toItem(file);
+    const entries = await mapLimit(files, async (file): Promise<Entry | null> => {
+      // A page token is opaque: trust only what really sits in this folder.
+      if (file.trashed || !file.parents?.includes(folderId)) return null;
+      const viaShortcut = file.mimeType === SHORTCUT;
+      let shown = file;
+      if (viaShortcut) {
         const target = await follow(file);
-        return target && toItem({ ...target.file, name: file.name });
-      }),
-    );
-    return { items: items.filter((item) => item !== null), next: nextPageToken };
+        // A target from this folder is listed itself, maybe on another page.
+        if (!target || target.file.parents?.includes(folderId)) return null;
+        shown = { ...target.file, name: file.name };
+      }
+      const item = toItem(shown);
+      return item && { item, viaShortcut };
+    });
+    return {
+      entries: entries.filter((entry) => entry !== null),
+      next: nextPageToken,
+    };
+  }
+
+  /** Drive refuses a forged or expired page token; show the first page then. */
+  async function pageOrFirst(folderId: string, pageToken?: string) {
+    try {
+      return await page(folderId, pageToken);
+    } catch (error) {
+      if (!pageToken || (error as { status?: number }).status !== 400) throw error;
+      return page(folderId);
+    }
   }
 
   async function getItem(id: string): Promise<Item | null> {
@@ -127,11 +171,11 @@ export function createLibrary(api: DriveApi, rootId: string) {
     async listFolder(id: string, pageToken?: string) {
       const found = await resolve(id);
       if (!found || found.file.mimeType !== FOLDER) return null;
-      const { items, next } = await page(found.file.id, pageToken);
+      const { entries, next } = await pageOrFirst(found.file.id, pageToken);
       return {
         folder: { id: found.file.id, name: found.file.name },
         crumbs: found.chain.map(({ id, name }) => ({ id, name })),
-        items: inOrder(items),
+        items: inOrder(unique(entries)),
         next,
       };
     },
@@ -142,14 +186,14 @@ export function createLibrary(api: DriveApi, rootId: string) {
       const kind = found && kindOf(found.file.mimeType);
       if (!found || !kind || kind === "folder") return [];
       const folder = found.chain.at(-1)!;
-      const items: Item[] = [];
+      const entries: Entry[] = [];
       let token: string | undefined;
       do {
         const result = await page(folder.id, token);
-        items.push(...result.items.filter((item) => item.kind === kind));
+        entries.push(...result.entries.filter((e) => e.item.kind === kind));
         token = result.next;
       } while (token);
-      return inOrder(items);
+      return inOrder(unique(entries));
     },
   };
 }

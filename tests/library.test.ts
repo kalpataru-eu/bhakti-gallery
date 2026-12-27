@@ -123,12 +123,74 @@ describe("shortcuts", () => {
     ]);
     const listing = await lib.listFolder("root");
     expect(listing?.items.map((i) => [i.id, i.name, i.kind])).toEqual([
-      ["talks", "All talks", "folder"],
       ["talks", "talks", "folder"],
       ["talk", "Best talk", "audio"],
     ]);
     expect(await lib.getItem("s1")).toMatchObject({ id: "talk", kind: "audio" });
     expect((await lib.listFolder("s2"))?.folder).toEqual({ id: "talks", name: "talks" });
+  });
+
+  it("lists a file once, preferring the real file over its shortcuts", async () => {
+    const lib = library([
+      shortcut("s1", "root", "a", "A first"),
+      file("a", "root", "audio/mpeg", "real a"),
+      file("b", "root", "audio/mpeg", "real b"),
+      shortcut("s2", "root", "b", "Z last"),
+      folder("other", "root"),
+      file("c", "other", "audio/mpeg", "c"),
+      shortcut("s3", "root", "c", "c one"),
+      shortcut("s4", "root", "c", "c two"),
+    ]);
+    const names = (await lib.listFolder("root"))!.items.map((i) => i.name);
+    expect(names).toEqual(["other", "c one", "real a", "real b"]);
+    expect((await lib.siblings("a")).map((i) => i.id)).toEqual(["c", "a", "b"]);
+  });
+
+  it("lists a file once when its shortcut is on another page", async () => {
+    const lib = library([
+      shortcut("s", "root", "t0", "0 shortcut"),
+      ...Array.from({ length: 200 }, (_, i) => file(`t${i + 1}`, "root", "audio/mpeg")),
+      file("t0", "root", "audio/mpeg"),
+    ]);
+    const first = await lib.listFolder("root");
+    expect(first!.items.map((i) => i.id)).not.toContain("t0");
+    const ids = (await lib.siblings("t1")).map((i) => i.id);
+    expect(ids).toHaveLength(201);
+    expect(new Set(ids).size).toBe(201);
+  });
+
+  it("lists once a file that two pages reach through shortcuts", async () => {
+    const lib = library([
+      folder("other", "drive-top"),
+      folder("in", "root"),
+      file("c", "in", "audio/mpeg"),
+      file("own", "root", "audio/mpeg"),
+      shortcut("s1", "root", "c"),
+      ...Array.from({ length: 200 }, (_, i) => file(`t${i}`, "root", "audio/mpeg")),
+      shortcut("s2", "root", "c"),
+    ]);
+    const ids = (await lib.siblings("own")).map((i) => i.id);
+    expect(ids.filter((id) => id === "c")).toHaveLength(1);
+  });
+
+  it("resolves at most 5 shortcuts at a time", async () => {
+    const files = Array.from({ length: 30 }, (_, i) => [
+      file(`f${i}`, "other", "audio/mpeg"),
+      shortcut(`s${i}`, "root", `f${i}`),
+    ]).flat();
+    const api = fakeApi([folder("other", "root"), ...files]);
+    let running = 0;
+    let most = 0;
+    const get = api.get.getMockImplementation()!;
+    api.get.mockImplementation(async (id) => {
+      most = Math.max(most, ++running);
+      await new Promise((done) => setImmediate(done));
+      running--;
+      return get(id);
+    });
+    const listing = await createLibrary(api, "root").listFolder("root");
+    expect(listing?.items).toHaveLength(31);
+    expect(most).toBe(5);
   });
 
   it("drops a shortcut whose target is outside", async () => {
@@ -243,6 +305,28 @@ describe("items", () => {
       next: undefined,
     });
     expect((await lib.listFolder("root"))?.crumbs).toEqual([]);
+  });
+});
+
+describe("page tokens", () => {
+  const files = [file("a", "root", "image/jpeg")];
+  const failWith = (status: number) => {
+    const api = fakeApi(files);
+    const list = api.list.getMockImplementation()!;
+    api.list.mockImplementation(async (id, token) => {
+      if (token) throw Object.assign(new Error("Drive says no"), { status });
+      return list(id, token);
+    });
+    return createLibrary(api, "root");
+  };
+
+  it("shows the first page for a forged or expired token", async () => {
+    const lib = failWith(400);
+    expect(await lib.listFolder("root", "stale")).toEqual(await lib.listFolder("root"));
+  });
+
+  it("passes on other Drive errors", async () => {
+    await expect(failWith(429).listFolder("root", "n")).rejects.toThrow("Drive says no");
   });
 });
 
