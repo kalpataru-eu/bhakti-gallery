@@ -189,9 +189,14 @@ export function getAuth() {
     "BETTER_AUTH_URL",
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",
-    "RESEND_API_KEY",
   ]) {
     env(name);
+  }
+  // Only the emailed link needs it, so a developer can work without it.
+  if (process.env.NODE_ENV === "production") {
+    env("RESEND_API_KEY");
+  } else if (!process.env.RESEND_API_KEY) {
+    console.warn("auth: no RESEND_API_KEY, sign-in links will not be mailed");
   }
   auth = makeAuth({
     kv: getKV(),
