@@ -14,14 +14,49 @@ const OPTIONS = { timeout: 10_000 };
 // A page of 1000 takes seconds.
 const SCAN_OPTIONS = { timeout: 60_000 };
 
-function googleClient() {
-  return drive({
-    version: "v3",
-    auth: new auth.JWT({
-      ...serviceAccount(),
-      scopes: ["https://www.googleapis.com/auth/drive.readonly"],
-    }),
+let jwt: InstanceType<typeof auth.JWT> | undefined;
+
+// Kept, so that its access token is used again.
+function googleAuth() {
+  jwt ??= new auth.JWT({
+    ...serviceAccount(),
+    scopes: ["https://www.googleapis.com/auth/drive.readonly"],
   });
+  return jwt;
+}
+
+function googleClient() {
+  return drive({ version: "v3", auth: googleAuth() });
+}
+
+/**
+ * A file's bytes as Drive answers them, the body unread. Check that the id may
+ * be shown before calling. `signal` stops the transfer; the time limit covers
+ * only the wait for the answer.
+ */
+export async function fetchMedia(
+  id: string,
+  range: string | null,
+  signal: AbortSignal,
+): Promise<Response> {
+  if (!isDriveId(id)) throw new Error("Invalid Drive id");
+  const { token } = await googleAuth().getAccessToken();
+  const headers: Record<string, string> = {
+    authorization: `Bearer ${token}`,
+    // Compressed bytes would not match the length and range we pass on.
+    "accept-encoding": "identity",
+  };
+  if (range) headers.range = range;
+  const late = new AbortController();
+  const timer = setTimeout(() => late.abort(), OPTIONS.timeout);
+  try {
+    return await fetch(
+      `https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true`,
+      { headers, signal: AbortSignal.any([signal, late.signal]) },
+    );
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function googleDriveApi(): DriveApi {
