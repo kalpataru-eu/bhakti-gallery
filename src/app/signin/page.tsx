@@ -17,6 +17,9 @@ export default async function SignIn({
         </p>
       )}
       <SignInForm />
+      <p>
+        <a href="/privacy">Поверителност</a>
+      </p>
     </main>
   );
 }
