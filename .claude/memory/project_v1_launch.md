@@ -31,5 +31,5 @@ Same day, after launch:
 
 Also open:
 - Signed-in audio playback on the live site is unconfirmed, desktop and iPhone.
-- Vercel Pro builds a private-repo commit only if its author is a team member; only Victor is one.
-  Until `kripadham` gets a seat ($20/month) or another deploy route, his merges do not go live.
+- Repo made public 2026-12-27 (Victor, told that the Public folder ID in it lets anyone with the code
+  browse that folder). Vercel builds a public repo's commits from any author, so no paid seat or Action.

@@ -25,7 +25,7 @@ Without the values, work against the tests: they use a fake Drive and an in-memo
 - Next.js here is newer than most training data: read `node_modules/next/dist/docs/` first (`AGENTS.md`).
 - Access control is the point of the app: only the Public folder, only listed emails. Do not loosen
   the ancestry check in `src/lib/drive/library.ts` or the member checks.
-- No secrets in git, ever.
+- The repo is public. No secrets or personal data in git, ever.
 
 ## Where things are
 
