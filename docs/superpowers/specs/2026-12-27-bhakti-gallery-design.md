@@ -23,7 +23,7 @@ users, were not stated.
 - No upload, edit, delete, comments or download button.
 - No video or audio bytes through our server, and no transcoding.
 - No documents, archives, fonts or other non-media files.
-- No search in the first version (Claude's call).
+- No search in the first version; it comes with the catalogue (Victor chose "gallery first").
 - No per-user or per-group folders.
 - The other top-level folders ("Private", "Upload", "Admin") are never listed.
 
@@ -59,8 +59,9 @@ accepted this on 2026-12-27.
 
 ## Parts
 
-**Sign-in.** Google sign-in with a maintained library (Auth.js). The email must
-be verified by Google and on the list, compared case-insensitively. A refused
+**Sign-in.** A maintained library (Auth.js) with two ways in: Google sign-in,
+and a one-time link sent by email for addresses without a Google account
+(Victor, 2026-12-27). The email must be verified and on the list, compared case-insensitively. A refused
 user sees a short page saying whom to ask.
 
 **Email list.** One Google Sheet, one email per row, edited by admins directly.
@@ -79,13 +80,21 @@ their target is inside it.
 **Pages.** Folder view (subfolders, then media), photo viewer, video/audio
 player page. Works on a phone. Interface in Bulgarian (Claude's call).
 
-**Players.** Video and audio: iframe of
-`https://drive.google.com/file/d/<id>/preview`. Photos: Drive thumbnail URLs at
+**Players.** Video: iframe of `https://drive.google.com/file/d/<id>/preview`.
+
+Audio: our own player with play-next through a folder (Victor, 2026-12-27:
+"play next needed"), an `<audio>` element fed straight from Google
+(`https://drive.usercontent.google.com/download?id=<id>`, not officially
+documented), so no bytes pass through our server. If that fails the tests, ask
+Victor before choosing another way. Lock-screen and background playback on a
+phone are part of the test. WMA and RealAudio get an "Open in Drive" link.
+
+Photos: Drive thumbnail URLs at
 grid and screen size (`https://drive.google.com/thumbnail?id=<id>&sz=w<px>`,
 not officially documented). Image types Drive makes no thumbnail for are hidden.
 
 **Hosting.** Next.js on Vercel, Victor's account, the default `vercel.app`
-address for the first version (Claude's call). Secrets in 1Password, vault
+address for the first version (Claude's call). Email links need a sending service, chosen in the plan. Secrets in 1Password, vault
 `Agents`, items `bhakti-gallery.<service>`.
 
 ## Risks to check first
@@ -93,9 +102,14 @@ address for the first version (Claude's call). Secrets in 1Password, vault
 The plan starts by testing these on real files, before building pages:
 
 1. Drive's player, embedded on our domain, in Chrome, Safari and on an iPhone,
-   signed in to Google and not: MP4, AVI, MPEG, TS, MOV, MP3, M4A, WAV, AAC.
+   signed in to Google and not: MP4, AVI, MPEG, TS, MOV.
+1b. The direct audio link in `<audio>`: MP3, M4A, WAV, AAC, OGG, files over
+   100 MB, seeking, play-next with the phone locked.
 2. Drive's limits on much-viewed link-open files.
 3. The thumbnail URL at both sizes.
+
+**If a player test fails** for a format or device, that file gets an "Open in
+Drive" link; nothing is converted or streamed by us (Claude's call).
 
 ## Later, not in the first version
 
