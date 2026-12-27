@@ -26,9 +26,10 @@ Open:
 Same day, after launch:
 - Added: photo/video/audio filter (hourly folder index), audio stream `/api/audio/<id>`, developer docs.
 - Slavomir Slavov (GitHub `kripadham`, maintain) joins; on the permission sheet; his env values are
-  item `bhakti-gallery.dev-env` in vault Agents, shared by Victor. Merging to `main` stays Victor's.
+  item `bhakti-gallery.dev-env` in vault Agents, shared by Victor. He merges his own pull requests
+(Victor, 2026-12-27: "He must be able to merge without me"). GitHub free plan: no branch protection.
 
 Also open:
 - Signed-in audio playback on the live site is unconfirmed, desktop and iPhone.
-- The old browser API key is unused: remove `GOOGLE_API_KEY` from Vercel, delete the Google key and
-  `bhakti-gallery.google-api-key` (needs Victor's OK).
+- Vercel Pro builds a private-repo commit only if its author is a team member; only Victor is one.
+  Until `kripadham` gets a seat ($20/month) or another deploy route, his merges do not go live.
