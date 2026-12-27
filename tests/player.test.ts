@@ -1,6 +1,6 @@
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import AudioPage from "@/app/(gallery)/a/[id]/page";
 import VideoPage from "@/app/(gallery)/v/[id]/page";
 import { createLibrary } from "@/lib/drive/library";
@@ -30,7 +30,6 @@ vi.mock("@/lib/drive/client", async (original) => ({
 const ROOT = "root";
 const FOLDER = "application/vnd.google-apps.folder";
 const NOT_FOUND = { digest: "NEXT_HTTP_ERROR_FALLBACK;404" };
-const KEY = "test-browser-key";
 
 const file = (id: string, parent: string, mimeType: string, name = id): RawFile => ({
   id,
@@ -75,7 +74,6 @@ const html = async (page: Promise<ReactElement>) =>
 beforeEach(() => {
   world.calls = [];
   world.member = true;
-  vi.stubEnv("GOOGLE_API_KEY", KEY);
   use([
     file("vid", ROOT, "video/mp4", "Лекция.mp4"),
     file("one", ROOT, "audio/mpeg", "1.mp3"),
@@ -86,9 +84,6 @@ beforeEach(() => {
     file("hidden", "top", "audio/mpeg"),
     file("film", "top", "video/mp4"),
   ]);
-});
-afterAll(() => {
-  vi.unstubAllEnvs();
 });
 
 describe("player pages", () => {
@@ -116,12 +111,11 @@ describe("player pages", () => {
     }
   });
 
-  it("embed Drive's preview for a video, without the API key", async () => {
+  it("embed Drive's preview for a video", async () => {
     const out = await html(open(VideoPage, "vid"));
     expect(out).toContain('src="https://drive.google.com/file/d/vid/preview"');
     expect(out).toContain('allow="autoplay; fullscreen"');
     expect(out).toContain("Лекция.mp4");
-    expect(out).not.toContain(KEY);
   });
 
   it("give the player every playable track of the folder, in order", async () => {
@@ -137,14 +131,12 @@ describe("player pages", () => {
     const { props } = (await open(AudioPage, "ten")) as ReactElement<{
       tracks: unknown;
       start: number;
-      apiKey: string;
     }>;
     expect(props.tracks).toEqual([
       { id: "two", name: "2.mp3" },
       { id: "ten", name: "10.mp3" },
     ]);
     expect(props.start).toBe(1);
-    expect(props.apiKey).toBe(KEY);
   });
 
   it("play on through the folder the listener came from", async () => {
@@ -185,19 +177,17 @@ describe("player pages", () => {
     expect(out).not.toContain("Отвори в Drive");
   });
 
-  it("send a format the browser cannot play to Drive, without the key", async () => {
+  it("send a format the browser cannot play to Drive", async () => {
     const out = await html(open(AudioPage, "wma"));
     expect(out).toContain('href="https://drive.google.com/file/d/wma/view"');
     expect(out).toContain("Отвори в Drive");
     expect(out).not.toContain("<audio");
-    expect(out).not.toContain(KEY);
   });
 });
 
-it("feeds audio from the Drive API", () => {
-  expect(audioUrl("x", "k&")).toBe(
-    "https://www.googleapis.com/drive/v3/files/x?alt=media&supportsAllDrives=true&key=k%26",
-  );
+it("feeds audio from the gallery's own route", () => {
+  expect(audioUrl("a_b-1")).toBe("/api/audio/a_b-1");
+  expect(audioUrl("x/?")).toBe("/api/audio/x%2F%3F");
 });
 
 it("finds the next track", () => {

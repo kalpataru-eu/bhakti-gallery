@@ -7,10 +7,9 @@ import { audioUrl, createDeck } from "@/lib/player";
 type Props = {
   tracks: { id: string; name: string }[];
   start: number;
-  apiKey: string;
 };
 
-export function AudioPlayer({ tracks, start, apiKey }: Props) {
+export function AudioPlayer({ tracks, start }: Props) {
   const audio = useRef<HTMLAudioElement>(null);
   const deck = useRef<ReturnType<typeof createDeck>>(null);
   const [{ index, failed }, setNow] = useState({ index: start, failed: false });
@@ -26,11 +25,11 @@ export function AudioPlayer({ tracks, start, apiKey }: Props) {
     deck.current = createDeck(
       audio.current!,
       tracks.map(({ id }) => id),
-      (id) => audioUrl(id, apiKey),
+      audioUrl,
       (to, broken) => setNow({ index: to, failed: broken }),
     );
     deck.current.load(start, false);
-  }, [tracks, start, apiKey]);
+  }, [tracks, start]);
 
   // Title and previous/next on the lock screen.
   useEffect(() => {
@@ -49,7 +48,6 @@ export function AudioPlayer({ tracks, start, apiKey }: Props) {
   return (
     <>
       <h1>{track.name}</h1>
-      {/* No referrer policy here: the key is accepted by referrer. */}
       <audio
         ref={audio}
         className="player"

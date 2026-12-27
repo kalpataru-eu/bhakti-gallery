@@ -1,9 +1,6 @@
-/**
- * Google serves the bytes to the browser. The key is restricted by referrer,
- * so hand it only to a page a member has opened.
- */
-export function audioUrl(id: string, key: string): string {
-  return `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(key)}`;
+/** The gallery's own route: the member is checked on every request. */
+export function audioUrl(id: string): string {
+  return `/api/audio/${encodeURIComponent(id)}`;
 }
 
 export function nextTrack(ids: string[], current: string): string | null {
