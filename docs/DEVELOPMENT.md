@@ -10,8 +10,8 @@ Live: https://albums.vaisnava.org. Repo: kalpataru-eu/bhakti-gallery. Works on m
 
 ## Running the app locally
 
-Needs real Google and Redis access. `RESEND_API_KEY` must be set or the app does not start;
-any placeholder works, then only Google sign-in works locally. Copy `.env.example` to `.env.local`,
+Needs real Google and Redis access. `RESEND_API_KEY` is optional outside production; without it
+only Google sign-in works. Copy `.env.example` to `.env.local`,
 fill it with values Victor shares privately, then `npm run dev` and open http://localhost:3000
 (already registered as a Google sign-in address). Your email must be on the permission sheet.
 

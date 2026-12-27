@@ -10,8 +10,6 @@ Drive's video player, audio player with play-next, type filter. Merges to `main`
 1. Confirm a merge of yours reaches the live site (GitHub shows the Vercel check on the commit).
 2. Play audio on the live site, desktop and iPhone including locked screen. Never confirmed signed in.
 3. Test the emailed sign-in link end to end. Never confirmed.
-4. Let the app start without `RESEND_API_KEY` outside production (`getAuth` in `src/lib/auth.ts`
-   requires it today). Keep it required in production.
 
 ## Then
 - Photo viewer: scroll lock does not work, silent to screen readers, focus returns to the first
