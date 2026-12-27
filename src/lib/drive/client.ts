@@ -2,6 +2,7 @@ import { auth, drive } from "@googleapis/drive";
 import { serviceAccount } from "../env";
 import { upstashKV, type KV } from "../kv";
 import { createLibrary } from "./library";
+import { createTypeIndex, type ScanFile } from "./type-index";
 import { isDriveId, type DriveApi, type RawFile } from "./types";
 
 /** The "Public" folder. Nothing outside it is ever shown. */
@@ -10,15 +11,21 @@ const CACHE_SECONDS = 15 * 60;
 const PAGE_SIZE = 200;
 const FIELDS = "id,name,mimeType,size,parents,trashed,shortcutDetails(targetId)";
 const OPTIONS = { timeout: 10_000 };
+// A page of 1000 takes seconds.
+const SCAN_OPTIONS = { timeout: 60_000 };
 
-export function googleDriveApi(): DriveApi {
-  const client = drive({
+function googleClient() {
+  return drive({
     version: "v3",
     auth: new auth.JWT({
       ...serviceAccount(),
       scopes: ["https://www.googleapis.com/auth/drive.readonly"],
     }),
   });
+}
+
+export function googleDriveApi(): DriveApi {
+  const client = googleClient();
 
   return {
     async get(id) {
@@ -54,6 +61,35 @@ export function googleDriveApi(): DriveApi {
       };
     },
   };
+}
+
+/**
+ * Every file and folder the service account can see, trashed ones left out.
+ * Takes about a minute, so it never runs inside a request.
+ */
+export async function scanDrive(): Promise<ScanFile[]> {
+  const client = googleClient();
+  const files: ScanFile[] = [];
+  let pageToken: string | undefined;
+  do {
+    const { data } = await client.files.list(
+      {
+        q: "trashed=false",
+        corpora: "allDrives",
+        pageSize: 1000,
+        pageToken,
+        fields: "nextPageToken,incompleteSearch,files(id,mimeType,parents,shortcutDetails(targetId))",
+        supportsAllDrives: true,
+        includeItemsFromAllDrives: true,
+      },
+      SCAN_OPTIONS,
+    );
+    // A partial answer would hide folders that do hold something.
+    if (data.incompleteSearch) throw new Error("Incomplete Drive search");
+    files.push(...((data.files ?? []) as ScanFile[]));
+    pageToken = data.nextPageToken ?? undefined;
+  } while (pageToken);
+  return files;
 }
 
 /**
@@ -93,4 +129,11 @@ let library: ReturnType<typeof createLibrary> | undefined;
 export function getLibrary() {
   library ??= createLibrary(cachedDriveApi(googleDriveApi(), upstashKV()), ROOT_ID);
   return library;
+}
+
+let typeIndex: ReturnType<typeof createTypeIndex> | undefined;
+
+export function getTypeIndex() {
+  typeIndex ??= createTypeIndex(upstashKV(), scanDrive, ROOT_ID);
+  return typeIndex;
 }

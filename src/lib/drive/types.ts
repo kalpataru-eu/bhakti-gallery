@@ -1,5 +1,19 @@
 export type Kind = "folder" | "photo" | "video" | "audio";
 
+export type MediaKind = Exclude<Kind, "folder">;
+
+/** The `?type=` of a folder address; anything unknown means everything. */
+export function parseType(value: unknown): MediaKind | undefined {
+  return value === "photo" || value === "video" || value === "audio" ? value : undefined;
+}
+
+/** Narrows a folder listing to one kind of file. It only hides, never grants. */
+export type TypeFilter = {
+  kind: MediaKind;
+  /** Folders known to hold the kind somewhere below; null while not yet known. */
+  folders: ReadonlySet<string> | null;
+};
+
 export type Item = {
   id: string;
   name: string;
