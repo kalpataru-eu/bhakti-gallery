@@ -33,3 +33,7 @@ Also open:
 - Signed-in audio playback on the live site is unconfirmed, desktop and iPhone.
 - Repo made public 2026-12-27 (Victor, told that the Public folder ID in it lets anyone with the code
   browse that folder). Vercel builds a public repo's commits from any author, so no paid seat or Action.
+
+Wrap-up, 2026-12-27: development handed to Slavomir (`docs/HANDOVER.md` is the current to-do list).
+Tried and dropped: deploying from GitHub Actions; the organization's billing blocked the run. Its token,
+secret and 1Password item were removed.
