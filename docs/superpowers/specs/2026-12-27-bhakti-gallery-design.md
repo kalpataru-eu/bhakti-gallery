@@ -1,6 +1,6 @@
 # Bhakti Gallery: design
 
-Date: 2026-12-27. Status: draft, awaiting Victor's approval.
+Date: 2026-12-27. Status: approved by Victor 2026-12-27.
 
 ## Intent
 
@@ -59,7 +59,7 @@ accepted this on 2026-12-27.
 
 ## Parts
 
-**Sign-in.** A maintained library (Auth.js) with two ways in: Google sign-in,
+**Sign-in.** A maintained library (Better Auth, changed in the plan from Auth.js) with two ways in: Google sign-in,
 and a one-time link sent by email for addresses without a Google account
 (Victor, 2026-12-27). The email must be verified and on the list, compared case-insensitively. A refused
 user sees a short page saying whom to ask.
