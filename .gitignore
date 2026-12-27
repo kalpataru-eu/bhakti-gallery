@@ -48,3 +48,4 @@ next-env.d.ts
 !.env.op
 !.env.op.example
 key.js
+!.env.example
