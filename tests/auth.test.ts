@@ -1,4 +1,6 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import LinkPage from "@/app/signin/link/page";
 import { makeAuth } from "@/lib/auth";
 import { requireMember } from "@/lib/member";
 import { memoryKV, type KV } from "@/lib/kv";
@@ -50,6 +52,24 @@ const askForLink = (auth: Auth, email: string) =>
 
 const open = (auth: Auth, url: string) => auth.handler(new Request(url));
 
+/** What the browser asks for when "Влез" is pressed on the mailed page. */
+async function buttonTarget(url: string) {
+  const token = new URL(url).searchParams.get("token")!;
+  const html = renderToStaticMarkup(
+    await LinkPage({ searchParams: Promise.resolve({ token }) }),
+  );
+  expect(html).toContain('<button type="submit">Влез</button>');
+  const target = new URL(/action="([^"]+)"/.exec(html)![1], url);
+  for (const [, name, value] of html.matchAll(/name="([^"]+)" value="([^"]*)"/g)) {
+    target.searchParams.set(name, value);
+  }
+  expect(html).toContain('method="get"');
+  return target.toString();
+}
+
+const press = async (auth: Auth, url: string) =>
+  open(auth, await buttonTarget(url));
+
 const cookieFrom = (response: Response) =>
   response.headers
     .getSetCookie()
@@ -59,7 +79,7 @@ const cookieFrom = (response: Response) =>
 /** Signs in by emailed link and returns the session cookie. */
 async function signIn(auth: Auth, sendLink: ReturnType<typeof setup>["sendLink"]) {
   await askForLink(auth, LISTED);
-  return cookieFrom(await open(auth, sendLink.mock.lastCall![1]));
+  return cookieFrom(await press(auth, sendLink.mock.lastCall![1]));
 }
 
 const redirectOf = (promise: Promise<unknown>) =>
@@ -81,7 +101,7 @@ describe("emailed link", () => {
     expect(sendLink).toHaveBeenCalledTimes(1);
     expect(sendLink).toHaveBeenCalledWith(
       LISTED,
-      expect.stringContaining(`${ORIGIN}/api/auth/magic-link/verify?token=`),
+      expect.stringContaining(`${ORIGIN}/signin/link?token=`),
     );
   });
 
@@ -113,7 +133,7 @@ describe("emailed link", () => {
     const first = setup(kv);
     const second = setup(kv);
     await askForLink(first.auth, LISTED);
-    const response = await open(second.auth, first.sendLink.mock.lastCall![1]);
+    const response = await press(second.auth, first.sendLink.mock.lastCall![1]);
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe(`${ORIGIN}/`);
     const cookie = cookieFrom(response);
@@ -130,8 +150,8 @@ describe("emailed link", () => {
     const { auth, sendLink } = setup();
     await askForLink(auth, LISTED);
     const url = sendLink.mock.lastCall![1];
-    await open(auth, url);
-    const second = await open(auth, url);
+    await press(auth, url);
+    const second = await press(auth, url);
     expect(second.status).toBe(302);
     expect(second.headers.get("location")).toBe("/signin?error=link");
     expect(cookieFrom(second)).not.toContain("session_token=");
@@ -142,7 +162,7 @@ describe("emailed link", () => {
     const { auth, sendLink } = setup();
     await askForLink(auth, LISTED);
     vi.setSystemTime(Date.now() + 15 * 60 * 1000 + 1000);
-    const response = await open(auth, sendLink.mock.lastCall![1]);
+    const response = await press(auth, sendLink.mock.lastCall![1]);
     expect(response.headers.get("location")).toBe("/signin?error=link");
     vi.useRealTimers();
   });
@@ -161,6 +181,138 @@ describe("emailed link", () => {
     const token = new URL(sendLink.mock.lastCall![1]).searchParams.get("token")!;
     expect(stored.length).toBeGreaterThan(0);
     expect(stored.join("\n")).not.toContain(token);
+  });
+});
+
+describe("the mailed page", () => {
+  it("does not spend the link when a scanner only opens it", async () => {
+    const kv = memoryKV();
+    const getAndDelete = vi.spyOn(kv, "getAndDelete");
+    const { auth, sendLink } = setup(kv);
+    await askForLink(auth, LISTED);
+    const url = sendLink.mock.lastCall![1];
+    await buttonTarget(url);
+    await buttonTarget(url);
+    expect(getAndDelete).not.toHaveBeenCalled();
+    const response = await press(auth, url);
+    expect(cookieFrom(response)).toContain("session_token=");
+  });
+
+  it("without a token shows the used-link message", async () => {
+    expect(
+      await redirectOf(LinkPage({ searchParams: Promise.resolve({}) })),
+    ).toBe("/signin?error=link");
+  });
+});
+
+describe("mail limits", () => {
+  const askTimes = async (auth: Auth, email: string, times: number) => {
+    for (let i = 0; i < times; i++) await askForLink(auth, email);
+  };
+
+  it("sends an address 3 links in 15 minutes, same reply after", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { auth, sendLink } = setup();
+    const first = await (await askForLink(auth, LISTED)).text();
+    await askForLink(auth, LISTED.toUpperCase());
+    await askTimes(auth, LISTED, 2);
+    const fourth = await askForLink(auth, LISTED);
+    expect(sendLink).toHaveBeenCalledTimes(3);
+    expect(fourth.status).toBe(200);
+    expect(await fourth.text()).toBe(first);
+
+    vi.setSystemTime(Date.now() + 15 * 60 * 1000 + 1000);
+    await askForLink(auth, LISTED);
+    expect(sendLink).toHaveBeenCalledTimes(4);
+    vi.useRealTimers();
+  });
+
+  it("stops at 100 mails a day, across instances", async () => {
+    const emails = Array.from({ length: 101 }, (_, i) => `m${i}@example.org`);
+    world.allowed = new Set(emails);
+    const kv = memoryKV();
+    const one = setup(kv);
+    const two = setup(kv);
+    // Strangers must not use up the members' quota.
+    for (let i = 0; i < 5; i++) await askForLink(one.auth, `s${i}@example.org`);
+    for (const email of emails.slice(0, 50)) await askForLink(one.auth, email);
+    for (const email of emails.slice(50)) await askForLink(two.auth, email);
+    expect(one.sendLink).toHaveBeenCalledTimes(50);
+    expect(two.sendLink).toHaveBeenCalledTimes(50);
+  });
+
+  it("replies before a deferred send, having asked nothing", async () => {
+    const tasks: (() => Promise<void>)[] = [];
+    const isAllowed = vi.fn(async () => true);
+    const sendLink = vi.fn(async () => {});
+    const auth = makeAuth({
+      kv: memoryKV(),
+      isAllowed,
+      sendLink,
+      defer: (task) => void tasks.push(task),
+    });
+    expect((await askForLink(auth, LISTED)).status).toBe(200);
+    expect(isAllowed).not.toHaveBeenCalled();
+    await tasks[0]();
+    expect(sendLink).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("what the handler serves", () => {
+  const post = (auth: Auth, path: string, body: object) =>
+    auth.handler(
+      new Request(`${ORIGIN}/api/auth${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: ORIGIN },
+        body: JSON.stringify(body),
+      }),
+    );
+
+  it("answers 404 on every endpoint the app does not use", async () => {
+    const { auth, sendLink } = setup();
+    const cookie = await signIn(auth, sendLink);
+    const used = [
+      "/sign-in/social",
+      "/callback/:id",
+      "/sign-in/magic-link",
+      "/magic-link/verify",
+    ];
+    const unused = Object.values(auth.api as Record<string, { path?: string }>)
+      .map((endpoint) => endpoint.path)
+      .filter((path): path is string => !!path && !used.includes(path))
+      .map((path) => path.replace(/:\w+/g, "x"));
+    expect(unused).toEqual(
+      expect.arrayContaining(["/update-user", "/sign-out", "/get-session"]),
+    );
+    for (const path of unused) {
+      const response = await auth.handler(
+        new Request(`${ORIGIN}/api/auth${path}`, {
+          method: "POST",
+          headers: { cookie, origin: ORIGIN },
+        }),
+      );
+      expect([path, response.status]).toEqual([path, 404]);
+    }
+  });
+
+  it("refuses an oversized body", async () => {
+    const { auth, sendLink } = setup();
+    const response = await post(auth, "/sign-in/magic-link", {
+      email: LISTED,
+      metadata: { filler: "x".repeat(5000) },
+    });
+    expect(response.status).toBe(413);
+    expect(sendLink).not.toHaveBeenCalled();
+  });
+
+  it("refuses a long name", async () => {
+    const { auth, sendLink } = setup();
+    const response = await post(auth, "/sign-in/magic-link", {
+      email: LISTED,
+      name: "x".repeat(101),
+    });
+    expect(response.status).toBe(400);
+    expect(sendLink).not.toHaveBeenCalled();
   });
 });
 

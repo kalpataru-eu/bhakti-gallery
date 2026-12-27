@@ -1,5 +1,10 @@
+import { createHash } from "node:crypto";
 import { betterAuth } from "better-auth";
-import { createAuthMiddleware, isAPIError } from "better-auth/api";
+import {
+  APIError,
+  createAuthMiddleware,
+  isAPIError,
+} from "better-auth/api";
 import { magicLink } from "better-auth/plugins";
 import { after } from "next/server";
 import { createAllowlist } from "./allowlist";
@@ -10,6 +15,20 @@ import { readRows } from "./sheet";
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 const LINK_SECONDS = 15 * 60;
 const LINK_ERROR_PAGE = "/signin?error=link";
+const MAILS_PER_ADDRESS = 3; // in LINK_SECONDS
+const MAILS_PER_DAY = 100; // Resend's free daily quota
+const MAX_BODY_BYTES = 4096;
+const MAX_NAME_LENGTH = 100;
+// Every other Better Auth endpoint answers 404. An allow list rather than
+// `disabledPaths`, which cannot match routes such as /reset-password/:token.
+const SERVED_PATHS = new Set(
+  [
+    "/sign-in/social",
+    "/callback/google",
+    "/sign-in/magic-link",
+    "/magic-link/verify",
+  ].map((path) => `/api/auth${path}`),
+);
 
 /**
  * Sign-in without a database: sessions, link tokens and rate limits live in
@@ -20,10 +39,21 @@ export function makeAuth(o: {
   kv: KV;
   isAllowed(email: string): Promise<boolean>;
   sendLink(email: string, url: string): Promise<void>;
+  /** Runs the whole send; production does it after the reply has left. */
+  defer?(task: () => Promise<void>): void | Promise<void>;
 }) {
   const key = (name: string) => `auth:${name}`;
+  const defer = o.defer ?? ((task: () => Promise<void>) => task());
 
-  return betterAuth({
+  /** False once this address, or the whole day, has had its share of mail. */
+  async function mayMail(email: string): Promise<boolean> {
+    const hash = createHash("sha256").update(email).digest("base64url");
+    const own = await o.kv.increment(`mail:to:${hash}`, LINK_SECONDS);
+    if (own > MAILS_PER_ADDRESS) return false;
+    return (await o.kv.increment("mail:day", 24 * 60 * 60)) <= MAILS_PER_DAY;
+  }
+
+  const auth = betterAuth({
     secret: process.env.BETTER_AUTH_SECRET,
     baseURL: process.env.BETTER_AUTH_URL,
     secondaryStorage: {
@@ -49,22 +79,37 @@ export function makeAuth(o: {
       magicLink({
         expiresIn: LINK_SECONDS,
         storeToken: "hashed",
-        sendMagicLink: async ({ email, url }) => {
-          if (!(await o.isAllowed(email))) return;
-          // A failure must not change the reply, which would tell a listed
-          // address from an unlisted one. Mail errors can quote the address.
-          try {
-            await o.sendLink(email.toLowerCase(), url);
-          } catch (error) {
-            console.error(
-              "auth: could not send the link",
-              error instanceof Error ? error.name : typeof error,
-            );
-          }
+        // The mailed link opens our page, not the endpoint that spends the
+        // token: mail scanners follow links, but do not press buttons.
+        sendMagicLink: async ({ email, token, url }) => {
+          const page = new URL("/signin/link", url);
+          page.searchParams.set("token", token);
+          const address = email.toLowerCase();
+          // Nothing here may change the reply, or its timing in production,
+          // which would tell a listed address from an unlisted one.
+          await defer(async () => {
+            try {
+              if (!(await o.isAllowed(address))) return;
+              if (!(await mayMail(address))) return;
+              await o.sendLink(address, page.toString());
+            } catch (error) {
+              // Mail and store errors can quote the address.
+              console.error(
+                "auth: could not send the link",
+                error instanceof Error ? error.name : typeof error,
+              );
+            }
+          });
         },
       }),
     ],
     hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-in/magic-link") return;
+        if ((ctx.body?.name?.length ?? 0) > MAX_NAME_LENGTH) {
+          throw new APIError("BAD_REQUEST", { message: "Name is too long" });
+        }
+      }),
       // A used or expired link lands on our page, whatever URL it asked for.
       after: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== "/magic-link/verify") return;
@@ -83,6 +128,26 @@ export function makeAuth(o: {
         console[level](`auth: ${message.replace(/\S+@\S+/g, "[email]")}`),
     },
   });
+
+  async function handler(request: Request): Promise<Response> {
+    if (!SERVED_PATHS.has(new URL(request.url).pathname)) {
+      return new Response("Not Found", { status: 404 });
+    }
+    if (!request.body) return auth.handler(request);
+    const body = await request.arrayBuffer();
+    if (body.byteLength > MAX_BODY_BYTES) {
+      return new Response("Payload Too Large", { status: 413 });
+    }
+    return auth.handler(
+      new Request(request.url, {
+        method: request.method,
+        headers: request.headers,
+        body,
+      }),
+    );
+  }
+
+  return { ...auth, handler };
 }
 
 let allowlist: ReturnType<typeof createAllowlist> | undefined;
@@ -131,13 +196,8 @@ export function getAuth() {
   auth = makeAuth({
     kv: getKV(),
     isAllowed,
-    // Sent after the reply, so its timing is the same for any address.
-    sendLink: async (email, url) =>
-      after(() =>
-        mail(email, url).catch((error: Error) =>
-          console.error("auth: could not send the link", error.name),
-        ),
-      ),
+    sendLink: mail,
+    defer: (task) => after(task),
   });
   return auth;
 }
