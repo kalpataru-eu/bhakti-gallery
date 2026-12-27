@@ -36,3 +36,4 @@ Without the values, work against the tests: they use a fake Drive and an in-memo
 - Google Cloud project `bhakti-gallery-519015`; Vercel project `kalpataru/bhakti-gallery`;
   DNS for vaisnava.org in Cloudflare. Changes there go through Victor.
 - What is next: `docs/HANDOVER.md`
+- Metadata and database: `docs/METADATA.md`
