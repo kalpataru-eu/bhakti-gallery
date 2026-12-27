@@ -1,6 +1,8 @@
 import { Redis } from "@upstash/redis";
 import { env } from "./env";
 
+const TIMEOUT_MS = 3_000;
+
 export interface KV {
   get(key: string): Promise<string | null>;
   set(key: string, value: string, ttlSeconds?: number): Promise<void>;
@@ -57,6 +59,9 @@ export function upstashKV(): KV {
     token: env("KV_REST_API_TOKEN"),
     // Values are strings; without this Upstash would parse stored JSON.
     automaticDeserialization: false,
+    // A function gives each request its own deadline (retries included) and
+    // makes the client throw; a plain signal would resolve as if it succeeded.
+    signal: () => AbortSignal.timeout(TIMEOUT_MS),
   });
 
   return {
