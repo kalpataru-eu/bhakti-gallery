@@ -5,9 +5,13 @@ import FolderPage from "@/app/(gallery)/f/[id]/page";
 import RootPage from "@/app/(gallery)/page";
 import { swipeStep } from "@/components/PhotoViewer";
 import { createLibrary } from "@/lib/drive/library";
+import { createTypeIndex } from "@/lib/drive/type-index";
 import { thumbUrl, type DriveApi, type RawFile } from "@/lib/drive/types";
+import { memoryKV } from "@/lib/kv";
 
 const world = vi.hoisted(() => ({
+  typeIndex: undefined as unknown,
+  later: [] as (() => Promise<void>)[],
   calls: [] as string[],
   member: true,
   library: undefined as unknown,
@@ -19,12 +23,16 @@ vi.mock("@/lib/member", () => ({
     return { email: "listed@example.org" };
   },
 }));
+vi.mock("next/server", () => ({
+  after: (task: () => Promise<void>) => world.later.push(task),
+}));
 vi.mock("@/lib/drive/client", async (original) => ({
   ...(await original<typeof import("@/lib/drive/client")>()),
   getLibrary: () => {
     world.calls.push("library");
     return world.library;
   },
+  getTypeIndex: () => world.typeIndex,
 }));
 
 const ROOT = "11UtL96J_VNquozEXiqGXbsvCG5dSN-QY";
@@ -49,6 +57,8 @@ function use(files: RawFile[], next?: string) {
     list,
   };
   world.library = createLibrary(api, ROOT);
+  world.typeIndex = createTypeIndex(memoryKV(), async () => all, ROOT);
+  world.later = [];
   return list;
 }
 
@@ -149,6 +159,62 @@ describe("folder pages", () => {
     expect(list).toHaveBeenLastCalledWith("sub", "two");
     await RootPage({ searchParams: Promise.resolve({ page: ["a", "b"] }) });
     expect(list).toHaveBeenLastCalledWith(ROOT, undefined);
+  });
+});
+
+describe("type filter", () => {
+  const files = [
+    file("talks", ROOT, FOLDER),
+    file("pictures", ROOT, FOLDER),
+    file("talk", "talks", "audio/mpeg"),
+    file("pic", "pictures", "image/jpeg"),
+    file("own", ROOT, "audio/mpeg"),
+    file("snap", ROOT, "image/jpeg"),
+  ];
+  const view = (type?: string | string[]) =>
+    html(RootPage({ searchParams: Promise.resolve({ type }) }));
+
+  it("shows all folders with a note, and builds the index after the response", async () => {
+    use(files);
+    const before = await view("audio");
+    expect(before).toContain("още се подготвя");
+    expect(before).toContain('href="/f/pictures?type=audio"');
+    expect(before).not.toContain("sz=w400");
+
+    expect(world.later).toHaveLength(1);
+    await world.later[0]();
+    const built = await view("audio");
+    expect(world.later).toHaveLength(1);
+    expect(built).not.toContain("още се подготвя");
+    expect(built).not.toContain("/f/pictures");
+    expect(built).toContain('href="/f/talks?type=audio"');
+    expect(built).toContain('href="/a/own?f=');
+  });
+
+  it("marks the current filter and keeps it in folder and path links", async () => {
+    use(files);
+    const out = await html(
+      FolderPage({
+        params: Promise.resolve({ id: "talks" }),
+        searchParams: Promise.resolve({ type: "photo" }),
+      }),
+    );
+    expect(out).toMatch(/aria-current="page"[^>]*href="\/f\/talks\?type=photo"/);
+    expect(out.match(/aria-current/g)).toHaveLength(1);
+    expect(out).toContain('href="/?type=photo"');
+    expect(out).toContain('href="/f/talks"');
+    expect(out).toContain("Тук няма снимки.");
+  });
+
+  it("leaves everything as it was without a known type", async () => {
+    for (const type of [undefined, "pdf", ["audio", "video"]]) {
+      use(files, "two");
+      const out = await view(type);
+      expect(out).toMatch(/aria-current="page"[^>]*href="\/"/);
+      expect(out).toContain('href="/f/pictures"');
+      expect(out).toContain("Още</a>");
+      expect(world.later).toEqual([]);
+    }
   });
 });
 

@@ -1,10 +1,26 @@
 import Link from "next/link";
 import { ROOT_ID } from "@/lib/drive/client";
-import { driveViewUrl, type Item } from "@/lib/drive/types";
+import {
+  driveViewUrl,
+  type Item,
+  type MediaKind,
+  type TypeFilter,
+} from "@/lib/drive/types";
 import { PhotoViewer } from "./PhotoViewer";
 
 const HOME = "Начало";
 const ICONS = { folder: "📁", photo: "🖼", video: "▶", audio: "♪" };
+const FILTERS: [kind: MediaKind | undefined, label: string][] = [
+  [undefined, "Всички"],
+  ["photo", "Снимки"],
+  ["video", "Видео"],
+  ["audio", "Аудио"],
+];
+const NOTHING = {
+  photo: "Тук няма снимки.",
+  video: "Тук няма видео.",
+  audio: "Тук няма аудио.",
+};
 
 type Folder = { id: string; name: string };
 type Props = {
@@ -14,13 +30,19 @@ type Props = {
   next?: string;
   path: string;
   page?: string;
+  filter?: TypeFilter;
 };
 
 // The root is "Public" on Drive; members know it as the start page.
 const title = ({ id, name }: Folder) => (id === ROOT_ID ? HOME : name);
-const href = (id: string) => (id === ROOT_ID ? "/" : `/f/${id}`);
+const withType = (path: string, type?: MediaKind) =>
+  type ? `${path}?type=${type}` : path;
+const href = (id: string, type?: MediaKind) =>
+  withType(id === ROOT_ID ? "/" : `/f/${id}`, type);
 
-function Row({ item, folderId }: { item: Item; folderId: string }) {
+type RowProps = { item: Item; folderId: string; type?: MediaKind };
+
+function Row({ item, folderId, type }: RowProps) {
   const label = (
     <>
       <span aria-hidden="true">{ICONS[item.kind]}</span>
@@ -43,23 +65,26 @@ function Row({ item, folderId }: { item: Item; folderId: string }) {
   // A shortcut is listed under its target's id, so the audio queue needs
   // to be told which folder this is.
   const from = item.kind === "audio" ? `?f=${folderId}` : "";
-  return <Link href={`/${route}/${item.id}${from}`}>{label}</Link>;
+  const to =
+    item.kind === "folder" ? withType(`/f/${item.id}`, type) : `/${route}/${item.id}${from}`;
+  return <Link href={to}>{label}</Link>;
 }
 
-function Rows({ items, folderId }: { items: Item[]; folderId: string }) {
+function Rows({ items, folderId, type }: Omit<RowProps, "item"> & { items: Item[] }) {
   if (!items.length) return null;
   return (
     <ul className="rows">
       {items.map((item) => (
         <li key={item.id}>
-          <Row item={item} folderId={folderId} />
+          <Row item={item} folderId={folderId} type={type} />
         </li>
       ))}
     </ul>
   );
 }
 
-export function MediaGrid({ folder, crumbs, items, next, path, page }: Props) {
+export function MediaGrid({ folder, crumbs, items, next, path, page, filter }: Props) {
+  const type = filter?.kind;
   const folders = items.filter((item) => item.kind === "folder");
   const photos = items.filter((item) => item.kind === "photo" && !item.openInDrive);
   const files = items.filter((item) => !folders.includes(item) && !photos.includes(item));
@@ -71,25 +96,45 @@ export function MediaGrid({ folder, crumbs, items, next, path, page }: Props) {
           <ol className="crumbs">
             {crumbs.map((crumb) => (
               <li key={crumb.id}>
-                <Link href={href(crumb.id)}>{title(crumb)}</Link>
+                <Link href={href(crumb.id, type)}>{title(crumb)}</Link>
               </li>
             ))}
           </ol>
         </nav>
       )}
       <h1>{title(folder)}</h1>
-      <Rows items={folders} folderId={folder.id} />
+      <nav aria-label="Вид съдържание">
+        <ul className="filter">
+          {FILTERS.map(([kind, label]) => (
+            <li key={label}>
+              <Link href={withType(path, kind)} aria-current={kind === type ? "page" : undefined}>
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {filter && !filter.folders && (
+        <p>Филтърът на папките още се подготвя — засега се виждат всички папки.</p>
+      )}
+      <Rows items={folders} folderId={folder.id} type={type} />
       {photos.length > 0 && (
         <PhotoViewer
-          // A new folder or page starts with the viewer closed.
-          key={`${folder.id} ${page ?? ""}`}
+          // A new folder, page or filter starts with the viewer closed.
+          key={`${folder.id} ${page ?? ""} ${type ?? ""}`}
           photos={photos.map(({ id, name }) => ({ id, name }))}
         />
       )}
       <Rows items={files} folderId={folder.id} />
       {/* A page can hold nothing to show and still not be the last one. */}
       {!items.length && (
-        <p>{next ? "На тази страница няма какво да се покаже." : "Тук още няма файлове."}</p>
+        <p>
+          {type
+            ? NOTHING[type]
+            : next
+              ? "На тази страница няма какво да се покаже."
+              : "Тук още няма файлове."}
+        </p>
       )}
       {next && (
         <Link className="more" href={`${path}?page=${encodeURIComponent(next)}`}>
