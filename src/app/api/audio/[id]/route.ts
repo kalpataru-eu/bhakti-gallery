@@ -43,6 +43,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       request.signal,
     );
   } catch (error) {
+    // The listener skipped or sought away: not a Drive failure.
+    if (request.signal.aborted) return refuse(499);
     return driveFailed(error);
   }
   if (upstream.status !== (range ? 206 : 200)) {
