@@ -5,4 +5,4 @@ when its line is relevant. Retired notes are in `archive/`. Rules live in
 `AGENTS.md` / `.claude/rules/`, not here.
 
 
-- [Project: v1 launch](project_v1_launch.md) — 2026-12-27: live at albums.vaisnava.org, decisions. **Open:** iPhone test, emailed link test, viewer and player polish
+- [Project: v1 launch](project_v1_launch.md) — 2026-12-27: live at albums.vaisnava.org, decisions. **Open:** confirm audio plays (desktop, iPhone), emailed link test, delete the unused API key, viewer and player polish

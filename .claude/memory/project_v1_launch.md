@@ -22,3 +22,13 @@ Open:
 - Player: no auto-skip after two failures, no back-to-folder link.
 - Shortcut folders do not play as one list.
 - Preview deployments cannot sign in (production `BETTER_AUTH_URL`) and share production Redis.
+
+Same day, after launch:
+- Added: photo/video/audio filter (hourly folder index), audio stream `/api/audio/<id>`, developer docs.
+- Slavomir Slavov (GitHub `kripadham`, maintain) joins; on the permission sheet; his env values are
+  item `bhakti-gallery.dev-env` in vault Agents, shared by Victor. Merging to `main` stays Victor's.
+
+Also open:
+- Signed-in audio playback on the live site is unconfirmed, desktop and iPhone.
+- The old browser API key is unused: remove `GOOGLE_API_KEY` from Vercel, delete the Google key and
+  `bhakti-gallery.google-api-key` (needs Victor's OK).
