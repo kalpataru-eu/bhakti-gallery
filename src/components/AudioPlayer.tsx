@@ -56,6 +56,8 @@ export function AudioPlayer({ tracks, start, apiKey }: Props) {
         controls
         controlsList="nodownload"
         preload="metadata"
+        onLoadedMetadata={() => deck.current?.loaded()}
+        onTimeUpdate={() => deck.current?.progressed()}
         onEnded={() => deck.current?.ended()}
         onError={() => deck.current?.error()}
       />

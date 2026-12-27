@@ -110,7 +110,7 @@ describe("folder pages", () => {
     expect(out).toContain("Киртан");
     expect(out).toContain(`src="${thumbUrl("pic", 400).replace("&", "&amp;")}"`);
     expect(out).toContain('href="/v/vid"');
-    expect(out).toContain('href="/a/aud"');
+    expect(out).toContain(`href="/a/aud?f=${ROOT}"`);
     expect(out).toContain('href="https://drive.google.com/file/d/wma/view"');
     expect(out).toContain("Отвори в Drive");
     expect(out).not.toContain('href="/a/wma"');

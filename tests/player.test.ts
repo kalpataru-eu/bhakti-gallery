@@ -56,8 +56,19 @@ function use(files: RawFile[], size = 100) {
   world.library = createLibrary(api, ROOT);
 }
 
-const open = (page: typeof AudioPage, id: string) =>
-  page({ params: Promise.resolve({ id }) });
+const open = (page: typeof AudioPage, id: string, f?: string) =>
+  page({ params: Promise.resolve({ id }), searchParams: Promise.resolve({ f }) });
+const queue = async (id: string, f?: string) => {
+  const { props } = (await open(AudioPage, id, f)) as ReactElement<{
+    tracks: { id: string; name: string }[];
+    start: number;
+  }>;
+  return { names: props.tracks.map((t) => t.name), start: props.start };
+};
+const shortcut = (id: string, parent: string, target: string, name: string): RawFile => ({
+  ...file(id, parent, "application/vnd.google-apps.shortcut", name),
+  shortcutDetails: { targetId: target },
+});
 const html = async (page: Promise<ReactElement>) =>
   renderToStaticMarkup(createElement("main", null, await page));
 
@@ -136,6 +147,34 @@ describe("player pages", () => {
     expect(props.apiKey).toBe(KEY);
   });
 
+  it("play on through the folder the listener came from", async () => {
+    use(
+      [
+        file("y2019", ROOT, FOLDER),
+        file("y2020", ROOT, FOLDER),
+        file("list", ROOT, FOLDER),
+        file("a", "y2019", "audio/mpeg", "a.mp3"),
+        file("a2", "y2019", "audio/mpeg", "a2.mp3"),
+        file("b", "y2020", "audio/mpeg", "b.mp3"),
+        file("other", ROOT, FOLDER),
+        file("private", "top", FOLDER),
+        shortcut("s1", "list", "b", "1 first.mp3"),
+        shortcut("s2", "list", "a", "2 second.mp3"),
+        shortcut("s3", "private", "a", "secret name.mp3"),
+        shortcut("s4", "private", "b", "secret too.mp3"),
+      ],
+      1,
+    );
+    expect(await queue("a", "list")).toEqual({
+      names: ["1 first.mp3", "2 second.mp3"],
+      start: 1,
+    });
+    // A folder outside the root, without the track, unknown or no folder at all.
+    for (const f of ["private", "other", "missing", "bad id!", "b", undefined]) {
+      expect(await queue("a", f)).toEqual({ names: ["a.mp3", "a2.mp3"], start: 0 });
+    }
+  });
+
   it("show a list, previous and next, and no download", async () => {
     const out = await html(open(AudioPage, "one"));
     expect(out).toContain('controlsList="nodownload"');
@@ -181,11 +220,16 @@ describe("deck", () => {
         audio.paused = false;
       }),
     };
+    /** Playback reaching `seconds`, as a `timeupdate` reports it. */
+    const reach = (seconds: number) => {
+      audio.currentTime = seconds;
+      player.progressed();
+    };
     const seen: [number, boolean][] = [];
     const player = createDeck(audio, ["a", "b"], (id) => `url:${id}`, (index, failed) => {
       seen.push([index, failed]);
     });
-    return { audio, player, seen };
+    return { audio, player, seen, reach };
   }
 
   it("loads without playing, then plays the next track when one ends", () => {
@@ -209,12 +253,53 @@ describe("deck", () => {
     audio.currentTime = 42;
     player.error();
     expect(audio.load).toHaveBeenCalledOnce();
-    expect(audio.currentTime).toBe(42);
     expect(audio.play).toHaveBeenCalledTimes(2);
+    // Not before the length is known.
+    expect(audio.currentTime).toBe(0);
+    player.loaded();
+    expect(audio.currentTime).toBe(42);
+    audio.currentTime = 43;
+    player.loaded();
+    expect(audio.currentTime).toBe(43);
     expect(seen.at(-1)).toEqual([0, false]);
     player.error();
     expect(audio.load).toHaveBeenCalledOnce();
     expect(seen.at(-1)).toEqual([0, true]);
+  });
+
+  it("earns a new retry once playback has moved on", () => {
+    const { audio, player, seen, reach } = deck();
+    player.load(0, true);
+    reach(42);
+    player.error();
+    player.loaded();
+    reach(600);
+    player.error();
+    expect(audio.load).toHaveBeenCalledTimes(2);
+    expect(seen.at(-1)).toEqual([0, false]);
+  });
+
+  it("does not retry for ever at a broken spot", () => {
+    const { audio, player, seen, reach } = deck();
+    player.load(0, true);
+    reach(42);
+    player.error();
+    player.loaded();
+    reach(42.5);
+    player.error();
+    expect(audio.load).toHaveBeenCalledOnce();
+    expect(seen.at(-1)).toEqual([0, true]);
+  });
+
+  it("does not carry a lost position over to another track", () => {
+    const { audio, player } = deck();
+    player.load(0, true);
+    audio.currentTime = 42;
+    player.error();
+    player.load(1, true);
+    audio.currentTime = 0;
+    player.loaded();
+    expect(audio.currentTime).toBe(0);
   });
 
   it("does not start a paused player on retry, and gives each track its own", () => {

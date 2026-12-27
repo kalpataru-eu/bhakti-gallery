@@ -160,6 +160,18 @@ export function createLibrary(api: DriveApi, rootId: string) {
     }
   }
 
+  /** All pages of a folder that is already known to be inside the root. */
+  async function ofKind(folderId: string, kind: Kind): Promise<Item[]> {
+    const entries: Entry[] = [];
+    let token: string | undefined;
+    do {
+      const result = await page(folderId, token);
+      entries.push(...result.entries.filter((e) => e.item.kind === kind));
+      token = result.next;
+    } while (token);
+    return inOrder(unique(entries));
+  }
+
   async function getItem(id: string): Promise<Item | null> {
     const found = await resolve(id);
     return found && toItem({ ...found.file, name: found.name });
@@ -180,20 +192,21 @@ export function createLibrary(api: DriveApi, rootId: string) {
       };
     },
 
-    /** Files of the same kind in the file's own folder, the file included. */
-    async siblings(id: string): Promise<Item[]> {
+    /**
+     * Files of the same kind to go through with this one, itself included: those
+     * of the folder `fromId` if it is inside the root and lists the file, also
+     * through a shortcut, else those of the file's own folder.
+     */
+    async siblings(id: string, fromId?: string): Promise<Item[]> {
       const found = await resolve(id);
       const kind = found && kindOf(found.file.mimeType);
       if (!found || !kind || kind === "folder") return [];
-      const folder = found.chain.at(-1)!;
-      const entries: Entry[] = [];
-      let token: string | undefined;
-      do {
-        const result = await page(folder.id, token);
-        entries.push(...result.entries.filter((e) => e.item.kind === kind));
-        token = result.next;
-      } while (token);
-      return inOrder(unique(entries));
+      const from = fromId ? await resolve(fromId) : null;
+      if (from?.file.mimeType === FOLDER) {
+        const items = await ofKind(from.file.id, kind);
+        if (items.some((item) => item.id === found.file.id)) return items;
+      }
+      return ofKind(found.chain.at(-1)!.id, kind);
     },
   };
 }

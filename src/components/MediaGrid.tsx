@@ -20,7 +20,7 @@ type Props = {
 const title = ({ id, name }: Folder) => (id === ROOT_ID ? HOME : name);
 const href = (id: string) => (id === ROOT_ID ? "/" : `/f/${id}`);
 
-function Row({ item }: { item: Item }) {
+function Row({ item, folderId }: { item: Item; folderId: string }) {
   const label = (
     <>
       <span aria-hidden="true">{ICONS[item.kind]}</span>
@@ -40,16 +40,19 @@ function Row({ item }: { item: Item }) {
     );
   }
   const route = { folder: "f", photo: "f", video: "v", audio: "a" }[item.kind];
-  return <Link href={`/${route}/${item.id}`}>{label}</Link>;
+  // A shortcut is listed under its target's id, so the audio queue needs
+  // to be told which folder this is.
+  const from = item.kind === "audio" ? `?f=${folderId}` : "";
+  return <Link href={`/${route}/${item.id}${from}`}>{label}</Link>;
 }
 
-function Rows({ items }: { items: Item[] }) {
+function Rows({ items, folderId }: { items: Item[]; folderId: string }) {
   if (!items.length) return null;
   return (
     <ul className="rows">
       {items.map((item) => (
         <li key={item.id}>
-          <Row item={item} />
+          <Row item={item} folderId={folderId} />
         </li>
       ))}
     </ul>
@@ -75,7 +78,7 @@ export function MediaGrid({ folder, crumbs, items, next, path, page }: Props) {
         </nav>
       )}
       <h1>{title(folder)}</h1>
-      <Rows items={folders} />
+      <Rows items={folders} folderId={folder.id} />
       {photos.length > 0 && (
         <PhotoViewer
           // A new folder or page starts with the viewer closed.
@@ -83,7 +86,7 @@ export function MediaGrid({ folder, crumbs, items, next, path, page }: Props) {
           photos={photos.map(({ id, name }) => ({ id, name }))}
         />
       )}
-      <Rows items={files} />
+      <Rows items={files} folderId={folder.id} />
       {/* A page can hold nothing to show and still not be the last one. */}
       {!items.length && (
         <p>{next ? "На тази страница няма какво да се покаже." : "Тук още няма файлове."}</p>

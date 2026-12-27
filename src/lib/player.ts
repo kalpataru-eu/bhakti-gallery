@@ -11,6 +11,9 @@ export function nextTrack(ids: string[], current: string): string | null {
   return at < 0 ? null : (ids[at + 1] ?? null);
 }
 
+/** Seconds of playback past a retry that show it worked. */
+const RECOVERED_S = 5;
+
 export type DeckAudio = {
   src: string;
   currentTime: number;
@@ -30,7 +33,10 @@ export function createDeck(
   onChange: (index: number, failed: boolean) => void,
 ) {
   let index = 0;
-  let retried = false;
+  // Where the one retry started from; null while it is still unspent.
+  let retriedAt: number | null = null;
+  // The position to restore once the reloaded file's metadata is in.
+  let resume: number | null = null;
 
   // A refused play leaves the controls to start it; a broken file fires `error`.
   const play = () => void audio.play().catch(() => {});
@@ -38,7 +44,8 @@ export function createDeck(
   function load(to: number, start: boolean) {
     if (to < 0 || to >= ids.length) return;
     index = to;
-    retried = false;
+    retriedAt = null;
+    resume = null;
     audio.src = url(ids[to]);
     onChange(index, false);
     if (start) play();
@@ -51,12 +58,22 @@ export function createDeck(
       if (next !== null) load(index + 1, true);
     },
     error() {
-      if (retried) return onChange(index, true);
-      retried = true;
+      if (retriedAt !== null) return onChange(index, true);
       const { currentTime, paused } = audio;
+      retriedAt = resume = currentTime;
       audio.load();
-      audio.currentTime = currentTime;
       if (!paused) play();
+    },
+    /** `loadedmetadata`: a position set any earlier can be lost. */
+    loaded() {
+      if (resume !== null) audio.currentTime = resume;
+      resume = null;
+    },
+    /** `timeupdate`. Waiting a little stops a broken spot retrying for ever. */
+    progressed() {
+      if (retriedAt !== null && audio.currentTime > retriedAt + RECOVERED_S) {
+        retriedAt = null;
+      }
     },
   };
 }
