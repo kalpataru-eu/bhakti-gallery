@@ -41,3 +41,6 @@ secret and 1Password item were removed.
 Database, 2026-12-27 (Victor: "setup database for the project, so Slavi can use it"): Neon free via Vercel,
 `bhakti-gallery-db`, production env only. Metadata goes there, not into a Sheet (`docs/METADATA.md`).
 1Password: `bhakti-gallery.neon` (production), `bhakti-gallery.neon-dev` (database `bhakti_dev`, for Slavi).
+
+Migrations (2026-12-27): `node-pg-migrate` (chosen over hand-written and Drizzle: plain SQL files, locking,
+transaction), run by `vercel-build` in production only.

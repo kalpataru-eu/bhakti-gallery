@@ -24,13 +24,23 @@ The Drive file ID survives renaming and moving, so it is the only key. Never key
 
 Use `DATABASE_URL` (pooled) in the app and `DATABASE_URL_UNPOOLED` for schema changes.
 
-## First steps (not built)
+## Changing tables (built)
+1. Add a file `db/migrations/0001_short_name.sql` (then `0002_…`), starting with the line `-- Up Migration`.
+2. `npm run db:migrate` applies it to your development database (`.env.local`). Check it.
+3. Commit and merge. The production build runs the same file against production before building the site.
+
+- A file that has run is never edited or renamed: add a new one.
+- All new files run in one transaction; if one fails, nothing changes and the deploy stops.
+- Preview builds never touch a database.
+- The migration runs before the new code is live, so keep it compatible with the running site
+  (add columns first; drop or rename only in a later merge).
+- Data does not move from development to production. Load real data by a migration or an import on the site.
+
+## Next (not built)
 1. Design first: what people search and filter by, and who edits (a page on the site, or an import from a
    spreadsheet). Check ready-made catalogue tools before building.
-2. Add a Postgres driver (read the current docs for Neon's serverless driver).
-3. Schema changes as numbered SQL files in `db/migrations/`, applied by a small script that records what
-   ran. Run it in the Vercel production build, so a merge updates production and you never need its URL.
-4. The site must keep working when the database is empty or unreachable.
+2. Add a query driver for the app (read the current docs for Neon's serverless driver; `pg` is installed).
+3. The site must keep working when the database is empty or unreachable.
 
 A starting point, to be revised by the design:
 
