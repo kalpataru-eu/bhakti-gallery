@@ -169,7 +169,7 @@ it('pages a large folder', ...)                           // 1,200 files -> firs
 Claude does these in Chrome and the terminal; each creation is confirmed with Victor first.
 
 - [ ] **Step 1:** Google Cloud project `bhakti-gallery` (victor@kalpataru.eu): enable Drive and Sheets APIs; service account and key; OAuth web client with redirect `https://<app>.vercel.app/api/auth/callback/google`; consent screen published. If the organisation blocks service-account keys, report.
-- [ ] **Step 2:** Sheet `Bhakti Gallery — достъп` in the Admin folder or Victor's Drive, column A `email`. Add the service account as viewer of the Sheet and of the Public folder only (`pa drive share`).
+- [ ] **Step 2:** Sheet `Bhakti Gallery — достъп` in Drive folder `1p8Rf1Cr41lvEZWImraO7TyqYcFFZhLcx` (Victor, 2026-12-27), column A `email`. Add the service account as viewer of the Sheet and of the Public folder only (`pa drive share`).
 - [ ] **Step 3:** Vercel project linked to the repo; Upstash Redis through Vercel's integration; secrets in 1Password; sync script (dry run by default, `--apply` with Victor's OK). Env: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_SA_EMAIL`, `GOOGLE_SA_PRIVATE_KEY`, `ALLOWLIST_SHEET_ID`, `KV_REST_API_URL`, `KV_REST_API_TOKEN`, `RESEND_API_KEY`.
 - [ ] **Step 4:** Deploy. Check: the service account lists the Public folder and gets nothing for the Private folder ID `1zJZ2I0ydq8xfIaA6UOJ-EWI2vy7nFVXJ`; a signed-out visitor is redirected from `/f/<id>`.
 - [ ] **Step 5:** Victor signs in with Google and with an emailed link, on phone and desktop. README, commit, push.
