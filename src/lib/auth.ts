@@ -9,8 +9,10 @@ import {
 import { magicLink } from "better-auth/plugins";
 import { after } from "next/server";
 import { createAllowlist } from "./allowlist";
+import { query } from "./db";
 import { env } from "./env";
 import { upstashKV, type KV } from "./kv";
+import { createMembers, type Change } from "./members";
 import { readRows } from "./sheet";
 
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
@@ -170,10 +172,32 @@ let kv: KV | undefined;
 // Built on first use, so that `next build` needs no environment.
 const getKV = () => (kv ??= upstashKV());
 
-export function isAllowed(email: string): Promise<boolean> {
-  allowlist ??= createAllowlist({ readRows, kv: getKV() });
-  return allowlist.isAllowed(email);
+const members = createMembers(query, readRows);
+
+// A developer's copy has its own database but the live store: under the same
+// key its members could enter the live site while the live database is down.
+const getAllowlist = () =>
+  (allowlist ??= createAllowlist({
+    read: members.read,
+    kv: getKV(),
+    storeKey: process.env.NODE_ENV === "production" ? "members:v1" : "members:v1:dev",
+  }));
+
+export const isAllowed = (email: string) => getAllowlist().isAllowed(email);
+export const isAdmin = (email: string) => getAllowlist().isAdmin(email);
+
+/** Straight from the database, for the page where they are changed. */
+export const listMembers = members.read;
+
+async function changed(result: Promise<Change>): Promise<Change> {
+  const change = await result;
+  getAllowlist().forget();
+  return change;
 }
+export const addMember = (by: string, email: string) => changed(members.add(by, email));
+export const removeMember = (by: string, email: string) => changed(members.remove(by, email));
+export const setRole = (by: string, email: string, role: "admin" | "user") =>
+  changed(members.setRole(by, email, role));
 
 /** Without a mail key a developer opens the link from this file, git-ignored. */
 async function keepLink(_to: string, url: string): Promise<void> {

@@ -3,13 +3,17 @@
 Read with `docs/DEVELOPMENT.md`. Keep this file current: it is the next session's starting point.
 
 ## State
-Live and working since 2026-12-28 (PR 13): Google and emailed-link sign-in by permission sheet, folder tree,
+Live and working since 2026-12-28 (PR 13): Google and emailed-link sign-in for members, folder tree,
 views by theme and year, search, newest uploads, audio as bhajans, lectures and books, photo viewer, Drive's
 video player, audio player with play-next, installable on a phone. Merges to `main` deploy.
 
 The views read one list of every file name, kept in the database (`docs/METADATA.md`, "The file list").
 Book covers are in the drive's `Admin/Covers`; `/api/cover/<name>` gives them to members only. A new one:
 put `<name>.jpg` there and add the name in `src/components/BookCover.tsx`.
+
+Two roles, admin and user, in the `members` table (`docs/METADATA.md`, "Members"). Admins have "Достъп" in the
+profile menu (`/members`): add, remove, change a role. The Google sheet "Bhakti Gallery — достъп" was read once,
+when the table was empty, and no longer decides anything.
 
 A developer's copy installs on a phone as a separate app with a blue icon (`src/app/manifest.ts`).
 

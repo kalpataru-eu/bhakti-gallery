@@ -1,31 +1,33 @@
 import type { KV } from "./kv";
+import { normalize, type Member } from "./members";
 
-const STORE_KEY = "allowlist:v1";
 const MAX_AGE_MS = 5 * 60 * 1000;
 
-const normalize = (value: string) => value.trim().toLowerCase();
-
-/** The list as it was read from the sheet at readAt. */
-type Copy = { emails: Set<string>; readAt: number };
+/** The members as they were in the database at readAt. */
+type Copy = { members: Map<string, Member>; readAt: number };
 
 // Error messages can quote the data: Upstash appends the whole command, so a
 // failed set would log every listed email. For store errors only the name is
-// safe to log; a failed sheet read has no emails to quote.
+// safe to log; a failed database read has no emails to quote.
 const errorName = (error: unknown) =>
   error instanceof Error ? error.name : typeof error;
 
+const byEmail = (members: Member[]) => new Map(members.map((one) => [one.email, one]));
+
 export function createAllowlist(o: {
-  readRows: () => Promise<string[]>;
+  read: () => Promise<Member[]>;
   kv: KV;
+  /** Of the copy that is used while the database is down. */
+  storeKey: string;
   now?: () => number;
-}): { isAllowed(email: string): Promise<boolean> } {
+}) {
   const now = o.now ?? Date.now;
   let cache: (Copy & { checkedAt: number }) | undefined;
-  let pending: Promise<Set<string>> | undefined;
+  let pending: Promise<Map<string, Member>> | undefined;
 
-  function load(): Promise<Set<string>> {
+  function load(): Promise<Map<string, Member>> {
     if (cache && now() - cache.checkedAt < MAX_AGE_MS) {
-      return Promise.resolve(cache.emails);
+      return Promise.resolve(cache.members);
     }
     // One read at a time, so a slow older one cannot overwrite a newer copy.
     pending ??= refresh().finally(() => {
@@ -34,44 +36,43 @@ export function createAllowlist(o: {
     return pending;
   }
 
-  async function refresh(): Promise<Set<string>> {
+  async function refresh(): Promise<Map<string, Member>> {
     const checkedAt = now();
     let copy: Copy;
     try {
-      const rows = await o.readRows();
-      const emails = rows.map(normalize).filter((row) => row.includes("@"));
-      copy = { emails: new Set(emails), readAt: checkedAt };
+      const members = await o.read();
+      copy = { members: byEmail(members), readAt: checkedAt };
       try {
         await o.kv.set(
-          STORE_KEY,
-          JSON.stringify({ readAt: checkedAt, emails }),
+          o.storeKey,
+          JSON.stringify({ readAt: checkedAt, members }),
         );
       } catch (error) {
         console.error("allowlist: could not store the copy", errorName(error));
       }
     } catch (error) {
-      console.error("allowlist: could not read the sheet", String(error));
+      console.error("allowlist: could not read the database", String(error));
       const stored = await storedCopy();
       const newest =
         stored && (!cache || stored.readAt > cache.readAt) ? stored : cache;
       // With no copy at all nothing is cached, so the next request retries.
-      if (!newest) return new Set();
+      if (!newest) return new Map();
       copy = newest;
     }
 
-    cache = { emails: copy.emails, readAt: copy.readAt, checkedAt };
-    return copy.emails;
+    cache = { ...copy, checkedAt };
+    return copy.members;
   }
 
   async function storedCopy(): Promise<Copy | undefined> {
     try {
-      const json = await o.kv.get(STORE_KEY);
+      const json = await o.kv.get(o.storeKey);
       if (json === null) return undefined;
-      const { readAt, emails } = JSON.parse(json) as {
+      const { readAt, members } = JSON.parse(json) as {
         readAt: number;
-        emails: string[];
+        members: Member[];
       };
-      return { readAt, emails: new Set(emails) };
+      return { readAt, members: byEmail(members) };
     } catch (error) {
       console.error(
         "allowlist: could not read the stored copy",
@@ -82,8 +83,15 @@ export function createAllowlist(o: {
   }
 
   return {
-    async isAllowed(email) {
+    async isAllowed(email: string): Promise<boolean> {
       return (await load()).has(normalize(email));
+    },
+    async isAdmin(email: string): Promise<boolean> {
+      return (await load()).get(normalize(email))?.admin === true;
+    },
+    /** After a change here; other instances see it within MAX_AGE_MS. */
+    forget(): void {
+      if (cache) cache.checkedAt = -Infinity;
     },
   };
 }

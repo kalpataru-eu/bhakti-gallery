@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import { getAuth, isAllowed } from "@/lib/auth";
+import { notFound, redirect } from "next/navigation";
+import { getAuth, isAdmin, isAllowed } from "@/lib/auth";
 
 /** The member behind a request, or the status to refuse it with. */
 export async function checkMember(
@@ -21,7 +21,14 @@ export async function requireMember(): Promise<{ email: string }> {
   return member;
 }
 
-export type Profile = { name: string; email: string; image?: string };
+/** For the pages and actions that run the system. A user is told there is no such page. */
+export async function requireAdmin(): Promise<{ email: string }> {
+  const member = await requireMember();
+  if (!(await isAdmin(member.email))) notFound();
+  return member;
+}
+
+export type Profile = { name: string; email: string; image?: string; admin: boolean };
 
 /** Who the header greets; null without a session. It is no access check. */
 export async function currentProfile(): Promise<Profile | null> {
@@ -29,8 +36,13 @@ export async function currentProfile(): Promise<Profile | null> {
   const requestHeaders = await headers();
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   if (!session) return null;
-  const { name, email, image } = session.user;
+  const { name, email, image, emailVerified } = session.user;
   // The page asks Google for the picture, and no one else.
   const google = !!image && /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(image);
-  return { name: name?.trim() || email, email, image: google ? image : undefined };
+  return {
+    name: name?.trim() || email,
+    email,
+    image: google ? image : undefined,
+    admin: emailVerified && (await isAdmin(email)), // only shows the link
+  };
 }

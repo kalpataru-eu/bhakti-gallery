@@ -3,14 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAllowlist } from "@/lib/allowlist";
 import { memoryKV, upstashKV } from "@/lib/kv";
 
+const storeKey = "members:test";
+const people = (emails: string[], admin = false) => emails.map((email) => ({ email, admin }));
+
 function setup(initial: string[], kv = memoryKV()) {
   const sheet = { rows: initial, broken: false };
   const readRows = vi.fn(async () => {
     if (sheet.broken) throw new Error("sheet unavailable");
-    return sheet.rows;
+    return people(sheet.rows);
   });
   const clock = { t: 1_000_000 };
-  const list = createAllowlist({ readRows, kv, now: () => clock.t });
+  const list = createAllowlist({ read: readRows, kv, storeKey, now: () => clock.t });
   return { list, sheet, readRows, clock, kv };
 }
 
@@ -31,16 +34,33 @@ function stubUpstash(fetch: (url: string, init: RequestInit) => Promise<Response
 
 describe("createAllowlist", () => {
   it("matches ignoring case and spaces", async () => {
-    const { list } = setup(["  Ivan@ABV.bg "]);
+    const { list } = setup(["ivan@abv.bg"]);
     expect(await list.isAllowed("ivan@abv.bg")).toBe(true);
     expect(await list.isAllowed(" IVAN@abv.BG")).toBe(true);
+    expect(await list.isAllowed("")).toBe(false);
   });
 
-  it("ignores header and blank rows", async () => {
-    const { list } = setup(["email", "", "a@b.bg"]);
-    expect(await list.isAllowed("email")).toBe(false);
-    expect(await list.isAllowed("")).toBe(false);
-    expect(await list.isAllowed("a@b.bg")).toBe(true);
+  it("knows the admins, from the stored copy too", async () => {
+    const kv = memoryKV();
+    const read = vi.fn(async () => [...people(["boss@b.bg"], true), ...people(["a@b.bg"])]);
+    const down = async () => {
+      throw new Error("down");
+    };
+    for (const list of [createAllowlist({ read, kv, storeKey }), createAllowlist({ read: down, kv, storeKey })]) {
+      expect(await list.isAdmin("Boss@b.bg")).toBe(true);
+      expect(await list.isAdmin("a@b.bg")).toBe(false);
+      expect(await list.isAdmin("stranger@b.bg")).toBe(false);
+    }
+    const other = createAllowlist({ read: down, kv, storeKey: "another" });
+    expect(await other.isAllowed("a@b.bg")).toBe(false);
+  });
+
+  it("rereads at once after a change", async () => {
+    const { list, sheet } = setup(["a@b.bg"]);
+    await list.isAllowed("a@b.bg");
+    sheet.rows = [];
+    list.forget();
+    expect(await list.isAllowed("a@b.bg")).toBe(false);
   });
 
   it("rereads after 5 minutes", async () => {
@@ -139,14 +159,14 @@ describe("createAllowlist", () => {
   });
 
   it("shares one sheet read between concurrent checks", async () => {
-    const reads: ((rows: string[]) => void)[] = [];
-    const readRows = vi.fn(() => new Promise<string[]>((r) => reads.push(r)));
-    const list = createAllowlist({ readRows, kv: memoryKV() });
+    const reads: ((rows: ReturnType<typeof people>) => void)[] = [];
+    const readRows = vi.fn(() => new Promise<ReturnType<typeof people>>((r) => reads.push(r)));
+    const list = createAllowlist({ read: readRows, kv: memoryKV(), storeKey });
     const both = Promise.all([
       list.isAllowed("a@b.bg"),
       list.isAllowed("c@d.bg"),
     ]);
-    reads.forEach((resolve) => resolve(["a@b.bg"]));
+    reads.forEach((resolve) => resolve(people(["a@b.bg"])));
     expect(await both).toEqual([true, false]);
     expect(readRows).toHaveBeenCalledTimes(1);
   });

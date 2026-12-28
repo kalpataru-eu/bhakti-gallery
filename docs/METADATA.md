@@ -32,6 +32,13 @@ old rebuilds it after answering; one instance at a time, and after a failure it 
 A list over three days old is not shown. Raise `FORMAT` there when the shape of `Catalog` changes. Without a database (preview builds) or with one
 that is down, the home page and folders still work.
 
+## Members (built)
+`members` says who may enter and who is an admin (`src/lib/members.ts`). Changes go through `/members` only.
+An empty table is filled once from the old Google sheet (`ALLOWLIST_SHEET_ID`: address in column A, "admin" in B).
+Each change checks in its own statement that the sender is an admin now; nobody can change themselves, so an
+admin always remains. The site rereads the table every 5 minutes and keeps a copy in Redis for when the
+database is down. Development has its own table and its own copy: adding someone there gives no live access.
+
 ## Changing tables (built)
 1. Add a file `db/migrations/0001_short_name.sql` (then `0002_…`), starting with the line `-- Up Migration`.
 2. `npm run db:migrate` applies it to your development database (`.env.local`). Check it.
@@ -67,4 +74,4 @@ create table items (
 );
 ```
 
-Edit pages need their own permission check: being on the permission sheet allows viewing only.
+Edit pages need their own permission check (`requireAdmin`): being a member allows viewing only.
