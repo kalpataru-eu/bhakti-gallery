@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import { getCatalog } from "./catalog";
 import { getTypeIndex } from "./drive/client";
 import { parseType, type TypeFilter } from "./drive/types";
 
@@ -9,6 +10,10 @@ import { parseType, type TypeFilter } from "./drive/types";
 export async function typeFilter(value: unknown): Promise<TypeFilter | undefined> {
   const kind = parseType(value);
   if (!kind) return undefined;
+  if (process.env.NODE_ENV === "development") {
+    const catalog = await getCatalog();
+    return { kind, folders: catalog && new Set(catalog.kinds[kind]) };
+  }
   const typeIndex = getTypeIndex();
   const index = await typeIndex.read();
   if (typeIndex.isStale(index)) after(() => typeIndex.rebuild());

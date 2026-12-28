@@ -1,0 +1,23 @@
+const PATHS = {
+  folder: "M3 6h6l2 2h10v11H3z",
+  photo: "M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 4M16 9h.01",
+  video: "M3 5h18v14H3zM10 9l5 3-5 3z",
+  audio: "M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+  play: "M8 5l11 7-11 7z",
+  pause: "M8 5v14M16 5v14",
+  prev: "M18 6l-9 6 9 6zM6 6v12",
+  next: "M6 6l9 6-9 6zM18 6v12",
+  volume: "M4 9h4l5-4v14l-5-4H4zM16.5 9a4 4 0 0 1 0 6",
+  book: "M12 6c-2.5-1.5-5.5-2-9-2v14c3.5 0 6.5.5 9 2 2.5-1.5 5.5-2 9-2V4c-3.5 0-6.5.5-9 2zM12 6v14",
+  exit: "M14 4H5v16h9M10 12h11M17 8l4 4-4 4",
+  search: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21",
+  open: "M9 6l6 6-6 6",
+};
+
+export function Icon({ name }: { name: keyof typeof PATHS }) {
+  return (
+    <svg className={`icon icon-${name}`} viewBox="0 0 24 24" aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

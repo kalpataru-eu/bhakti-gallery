@@ -20,7 +20,7 @@ const HIDDEN = new Set([
   "image/x-corelphotopaint",
 ]);
 // Formats the browser cannot play.
-const OPEN_IN_DRIVE = new Set([
+export const OPEN_IN_DRIVE = new Set([
   "audio/x-ms-wma",
   "video/x-ms-wma",
   "audio/x-pn-realaudio",

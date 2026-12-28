@@ -47,6 +47,12 @@ export function isDriveId(id: string): boolean {
   return /^[A-Za-z0-9_-]{1,128}$/.test(id);
 }
 
+/** A file's name without its media extension, for headings and cards. */
+export function fileTitle(name: string): string {
+  const title = name.replace(/(\.(mp3|m4a|aac|wav|ogg|wma|mp4|mov|avi|3gp|mts|jpe?g|png|heic|heif))+$/i, "");
+  return title.trim() || name;
+}
+
 /** Drive's own thumbnail; the bytes go from Google to the browser. */
 export function thumbUrl(id: string, width: number): string {
   return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${width}`;

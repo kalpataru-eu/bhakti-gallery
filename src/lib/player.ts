@@ -3,6 +3,15 @@ export function audioUrl(id: string): string {
   return `/api/audio/${encodeURIComponent(id)}`;
 }
 
+/** Seconds as "3:07" or "1:38:32". */
+export function clock(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds || 0));
+  const two = (value: number) => String(value).padStart(2, "0");
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor(whole / 60) % 60;
+  return hours ? `${hours}:${two(minutes)}:${two(whole % 60)}` : `${minutes}:${two(whole % 60)}`;
+}
+
 export function nextTrack(ids: string[], current: string): string | null {
   const at = ids.indexOf(current);
   return at < 0 ? null : (ids[at + 1] ?? null);

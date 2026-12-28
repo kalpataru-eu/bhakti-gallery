@@ -1,12 +1,22 @@
-import Link from "next/link";
+import { Suspense } from "react";
+import { AccountMenu } from "@/components/AccountMenu";
+import { Brand } from "@/components/Brand";
+import { TopNav } from "@/components/TopNav";
+import { currentProfile } from "@/lib/member";
 import "./gallery.css";
 
 // No member check here: a layout is not re-rendered between pages.
-export default function GalleryLayout({ children }: { children: React.ReactNode }) {
+export default async function GalleryLayout({ children }: { children: React.ReactNode }) {
+  const profile = await currentProfile();
   return (
     <>
       <header className="top">
-        <Link href="/">Бхакти архив</Link>
+        <Brand />
+        {/* Reads the address only; the pages below stay outside this boundary. */}
+        <Suspense>
+          <TopNav />
+        </Suspense>
+        {profile && <AccountMenu profile={profile} version={process.env.APP_VERSION ?? ""} />}
       </header>
       <main className="gallery">{children}</main>
     </>

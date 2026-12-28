@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
+import { FolderShell } from "@/components/FolderShell";
 import { MediaGrid } from "@/components/MediaGrid";
+import { getCatalog } from "@/lib/catalog";
 import { getLibrary } from "@/lib/drive/client";
 import { requireMember } from "@/lib/member";
 import { typeFilter } from "@/lib/type-filter";
@@ -22,5 +24,10 @@ export default async function FolderPage({ params, searchParams }: Props) {
   const listing = await getLibrary().listFolder(id, token, filter);
   if (!listing) notFound();
   const path = `/f/${listing.folder.id}`;
-  return <MediaGrid {...listing} path={path} page={token} filter={filter} />;
+  const catalog = await getCatalog();
+  return (
+    <FolderShell catalog={catalog} current={listing.folder.id}>
+      <MediaGrid {...listing} path={path} page={token} filter={filter} catalog={catalog} />
+    </FolderShell>
+  );
 }

@@ -1,12 +1,15 @@
 import { auth, drive } from "@googleapis/drive";
 import { serviceAccount } from "../env";
-import { upstashKV, type KV } from "../kv";
+import { memoryKV, upstashKV, type KV } from "../kv";
+import { createCovers } from "./covers";
 import { createLibrary } from "./library";
 import { createTypeIndex, type ScanFile } from "./type-index";
 import { isDriveId, type DriveApi, type RawFile } from "./types";
 
-/** The "Public" folder. Nothing outside it is ever shown. */
+/** The "Public" folder. Nothing outside it is ever shown, but for the book covers. */
 export const ROOT_ID = "11UtL96J_VNquozEXiqGXbsvCG5dSN-QY";
+/** "Admin/Covers": closed to the public, read by the service account only. */
+const COVERS_ID = "16oADPMYNzkSlHiPgMww7WNrUDATFaAd1";
 const CACHE_SECONDS = 15 * 60;
 const PAGE_SIZE = 200;
 const FIELDS = "id,name,mimeType,size,parents,trashed,shortcutDetails(targetId)";
@@ -113,7 +116,7 @@ export async function scanDrive(): Promise<ScanFile[]> {
         corpora: "allDrives",
         pageSize: 1000,
         pageToken,
-        fields: "nextPageToken,incompleteSearch,files(id,mimeType,parents,shortcutDetails(targetId))",
+        fields: "nextPageToken,incompleteSearch,files(id,name,mimeType,createdTime,parents,shortcutDetails(targetId))",
         supportsAllDrives: true,
         includeItemsFromAllDrives: true,
       },
@@ -159,11 +162,29 @@ export function cachedDriveApi(api: DriveApi, kv: KV): DriveApi {
   };
 }
 
+let cachedApi: DriveApi | undefined;
+
+function driveApi() {
+  // Local work must not write to the live store's Drive cache.
+  cachedApi ??= cachedDriveApi(
+    googleDriveApi(),
+    process.env.NODE_ENV === "development" ? memoryKV() : upstashKV(),
+  );
+  return cachedApi;
+}
+
 let library: ReturnType<typeof createLibrary> | undefined;
 
 export function getLibrary() {
-  library ??= createLibrary(cachedDriveApi(googleDriveApi(), upstashKV()), ROOT_ID);
+  library ??= createLibrary(driveApi(), ROOT_ID);
   return library;
+}
+
+let covers: ReturnType<typeof createCovers> | undefined;
+
+export function getCovers() {
+  covers ??= createCovers(driveApi(), COVERS_ID);
+  return covers;
 }
 
 let typeIndex: ReturnType<typeof createTypeIndex> | undefined;
