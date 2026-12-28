@@ -16,6 +16,9 @@ const PATHS = {
   people: "M9 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM2.5 20c0-3.5 2.5-5.5 6.5-5.5s6.5 2 6.5 5.5M16 5.3a3.5 3.5 0 0 1 0 6.4M18 14.8c2.2.7 3.5 2.4 3.5 5.2",
   search: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21",
   open: "M9 6l6 6-6 6",
+  grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  list: "M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10",
+  panel: "M3 5h18v14H3zM9 5v14",
 };
 
 export function Icon({ name }: { name: keyof typeof PATHS }) {

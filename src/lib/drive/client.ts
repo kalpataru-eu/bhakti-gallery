@@ -1,6 +1,7 @@
 import { auth, drive } from "@googleapis/drive";
 import { serviceAccount } from "../env";
 import { memoryKV, upstashKV, type KV } from "../kv";
+import { cameraName, readExif, type PhotoDetails } from "../photo-info";
 import { createCovers } from "./covers";
 import { createLibrary } from "./library";
 import { createTypeIndex, type ScanFile } from "./type-index";
@@ -14,6 +15,8 @@ const CACHE_SECONDS = 15 * 60;
 const PAGE_SIZE = 200;
 const FIELDS = "id,name,mimeType,size,parents,trashed,shortcutDetails(targetId)";
 const OPTIONS = { timeout: 10_000 };
+// The camera writes its notes at the very start of a photo.
+const EXIF_BYTES = 128 * 1024;
 // A page of 1000 takes seconds.
 const SCAN_OPTIONS = { timeout: 60_000 };
 
@@ -59,6 +62,37 @@ export async function fetchMedia(
     );
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/** What is noted in a photo. Check that the id may be shown before calling. */
+export async function photoDetails(id: string, mimeType: string): Promise<PhotoDetails> {
+  const { data } = await googleClient().files.get(
+    { fileId: id, fields: "imageMediaMetadata", supportsAllDrives: true },
+    OPTIONS,
+  );
+  const media = data.imageMediaMetadata ?? {};
+  const turned = (media.rotation ?? 0) % 2 === 1;
+  const { latitude, longitude } = media.location ?? {};
+  const details: PhotoDetails = {
+    time: media.time ?? undefined,
+    camera: cameraName(media.cameraMake ?? "", media.cameraModel ?? ""),
+    width: (turned ? media.height : media.width) ?? undefined,
+    height: (turned ? media.width : media.height) ?? undefined,
+    location: latitude != null && longitude != null ? { latitude, longitude } : undefined,
+  };
+  if (details.time || mimeType !== "image/jpeg") return details;
+  try {
+    const start = await fetchMedia(id, `bytes=0-${EXIF_BYTES - 1}`, AbortSignal.timeout(OPTIONS.timeout));
+    if (start.status !== 206) {
+      void start.body?.cancel().catch(() => {});
+      return details;
+    }
+    const noted = readExif(new Uint8Array(await start.arrayBuffer()));
+    return { ...details, time: noted.time, camera: details.camera ?? noted.camera };
+  } catch (error) {
+    console.error("photo: could not read the file", (error as Error).name);
+    return details;
   }
 }
 

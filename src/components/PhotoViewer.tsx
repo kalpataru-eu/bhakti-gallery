@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
-import { thumbUrl } from "@/lib/drive/types";
+import { fileTitle, thumbUrl } from "@/lib/drive/types";
+import { PhotoInfo } from "./PhotoInfo";
 
 const SWIPE_PX = 50;
 
@@ -16,6 +17,9 @@ export function PhotoViewer({ photos }: { photos: { id: string; name: string }[]
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const [index, setIndex] = useState<number | null>(null);
+  // The photo whose large picture is here, or never will be.
+  const [ready, setReady] = useState("");
+  const [informed, setInformed] = useState(false);
   const photo = index === null ? undefined : photos[index];
 
   const move = (step: number) =>
@@ -47,7 +51,7 @@ export function PhotoViewer({ photos }: { photos: { id: string; name: string }[]
 
   return (
     <>
-      <ul className="photos">
+      <ul className="photos sized">
         {photos.map(({ id, name }, i) => (
           <li key={id}>
             <button
@@ -58,7 +62,19 @@ export function PhotoViewer({ photos }: { photos: { id: string; name: string }[]
               }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- no bytes through our server */}
-              <img src={thumbUrl(id, 400)} alt={name} loading="lazy" referrerPolicy="no-referrer" />
+              <img
+                src={thumbUrl(id, 400)}
+                srcSet={`${thumbUrl(id, 400)} 400w, ${thumbUrl(id, 1000)} 1000w`}
+                // As wide as it turns out to be, where the browser can tell.
+                sizes="auto, 25rem"
+                alt={name}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+              />
+              {/* Seen in the list only; the picture already says it. */}
+              <span className="name" aria-hidden="true">
+                {fileTitle(name)}
+              </span>
             </button>
           </li>
         ))}
@@ -67,26 +83,52 @@ export function PhotoViewer({ photos }: { photos: { id: string; name: string }[]
         ref={dialog}
         className="viewer"
         aria-label={photo?.name}
-        onClose={() => setIndex(null)}
+        onClose={() => {
+          setIndex(null);
+          setInformed(false);
+        }}
         onKeyDown={onKeyDown}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
       >
-        <button type="button" className="close" aria-label="Затвори" onClick={() => dialog.current?.close()}>
-          ✕
-        </button>
-        {photo && (
-          // Keyed, so the last picture does not linger while the next loads.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={photo.id} src={thumbUrl(photo.id, 2048)} alt={photo.name} referrerPolicy="no-referrer" />
+        <div className="stage">
+          <button
+            type="button"
+            className="about"
+            aria-label="Информация за снимката"
+            aria-expanded={informed}
+            aria-controls="photo-info"
+            onClick={() => setInformed(!informed)}
+          >
+            i
+          </button>
+          <button type="button" className="close" aria-label="Затвори" onClick={() => dialog.current?.close()}>
+            ✕
+          </button>
+          {photo && (
+            // Keyed, so the last picture does not linger while the next loads.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={photo.id}
+              src={thumbUrl(photo.id, 2048)}
+              alt={photo.name}
+              referrerPolicy="no-referrer"
+              onLoad={() => setReady(photo.id)}
+              onError={() => setReady(photo.id)}
+            />
+          )}
+          {photo && ready !== photo.id && <span className="ring" role="status" aria-label="Зарежда" />}
+          {/* aria-disabled, not disabled: a disabled button drops the focus. */}
+          <button type="button" className="prev" aria-label="Предишна снимка" aria-disabled={index === 0} onClick={() => move(-1)}>
+            ‹
+          </button>
+          <button type="button" className="next" aria-label="Следваща снимка" aria-disabled={index === photos.length - 1} onClick={() => move(1)}>
+            ›
+          </button>
+        </div>
+        {photo && informed && (
+          <PhotoInfo key={photo.id} id={photo.id} onLeave={() => dialog.current?.close()} />
         )}
-        {/* aria-disabled, not disabled: a disabled button drops the focus. */}
-        <button type="button" className="prev" aria-label="Предишна снимка" aria-disabled={index === 0} onClick={() => move(-1)}>
-          ‹
-        </button>
-        <button type="button" className="next" aria-label="Следваща снимка" aria-disabled={index === photos.length - 1} onClick={() => move(1)}>
-          ›
-        </button>
       </dialog>
     </>
   );

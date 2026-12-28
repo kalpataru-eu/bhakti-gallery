@@ -198,6 +198,17 @@ export function createLibrary(api: DriveApi, rootId: string) {
   return {
     getItem,
 
+    /** A file or folder with the folders above it, from the root down; null if outside. */
+    async locate(id: string) {
+      const found = await resolve(id);
+      return (
+        found && {
+          item: toItem({ ...found.file, name: found.name }),
+          folders: found.chain.map(({ id, name }) => ({ id, name })),
+        }
+      );
+    },
+
     /** One page of a folder, or with a filter all that matches it. */
     async listFolder(id: string, pageToken?: string, filter?: TypeFilter) {
       const found = await resolve(id);

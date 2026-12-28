@@ -13,7 +13,7 @@ import { query } from "./db";
 import { env } from "./env";
 import { upstashKV, type KV } from "./kv";
 import { createMembers, type Change } from "./members";
-import { readRows } from "./sheet";
+import { fetchStudents, readRows } from "./sheet";
 
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 const LINK_SECONDS = 15 * 60;
@@ -187,7 +187,7 @@ export const isAllowed = (email: string) => getAllowlist().isAllowed(email);
 export const isAdmin = (email: string) => getAllowlist().isAdmin(email);
 
 /** Straight from the database, for the page where they are changed. */
-export const listMembers = members.read;
+export const listMembers = members.people;
 
 async function changed(result: Promise<Change>): Promise<Change> {
   const change = await result;
@@ -195,6 +195,12 @@ async function changed(result: Promise<Change>): Promise<Change> {
   return change;
 }
 export const addMember = (by: string, email: string) => changed(members.add(by, email));
+export const renameMember = members.rename;
+export const setMemberPhoto = members.setPhoto;
+export const memberPhoto = members.photo;
+export const fillMembers = async (by: string) => members.fillFrom(by, await fetchStudents());
+export const joinMembers = members.join;
+export const splitMember = members.split;
 export const removeMember = (by: string, email: string) => changed(members.remove(by, email));
 export const setRole = (by: string, email: string, role: "admin" | "user") =>
   changed(members.setRole(by, email, role));

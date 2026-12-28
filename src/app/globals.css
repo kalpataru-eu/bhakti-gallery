@@ -93,6 +93,8 @@ a {
 }
 
 body:has(> .test-bar) {
+  --test-bar: 1.75rem;
+
   padding-top: 1.75rem;
 }
 

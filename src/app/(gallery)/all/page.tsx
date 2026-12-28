@@ -4,6 +4,7 @@ import { PhotosCard, VideoCard } from "@/components/Cards";
 import { Icon } from "@/components/Icon";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { SidePanel } from "@/components/SidePanel";
+import { ViewSwitch } from "@/components/ViewSwitch";
 import { getCatalog } from "@/lib/catalog";
 import { bookOf, chaptersOf, listBooks } from "@/lib/drive/books";
 import { search, type CatalogFile } from "@/lib/drive/catalog";
@@ -165,7 +166,10 @@ export default async function AllPage({ searchParams }: Props) {
         </ul>
       </SidePanel>
       <div className="content">
-        <h1>{heading}</h1>
+        <div className="heading">
+          <h1>{heading}</h1>
+          {kind === "photo" && albums.size > 0 && <ViewSwitch />}
+        </div>
         {kind === "audio" ? (
           <AudioGroups
             now={genre}
@@ -235,7 +239,7 @@ export default async function AllPage({ searchParams }: Props) {
             ))}
           </ul>
         ) : kind === "photo" ? (
-          <ul className="cards">
+          <ul className="cards sized">
             {[...albums].slice((page - 1) * PER_PAGE, page * PER_PAGE).map(([id, photos]) => (
               <li key={id}>
                 <PhotosCard

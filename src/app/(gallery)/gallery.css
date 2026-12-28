@@ -62,7 +62,10 @@
 .crumbs a {
   display: inline-block;
   padding: 0.5rem 0;
-  text-decoration: underline;
+}
+
+.crumbs a:hover {
+  color: var(--accent);
 }
 
 .rows,
@@ -93,7 +96,7 @@
 
 .rows .note {
   font-size: 0.875rem;
-  text-decoration: underline;
+  color: var(--accent);
 }
 
 .more {
@@ -137,8 +140,16 @@ body:has(.viewer[open]) {
 
 .viewer[open] {
   display: flex;
+}
+
+.viewer .stage {
+  position: relative;
+  display: flex;
+  flex: 1;
   align-items: center;
   justify-content: center;
+  min-width: 0;
+  min-height: 0;
 }
 
 .viewer img {
@@ -169,6 +180,83 @@ body:has(.viewer[open]) {
   right: 0.75rem;
 }
 
+/* Small and see-through, over the photo; the finger gets more room than the eye. */
+.viewer .about {
+  top: 1.375rem;
+  right: 4.75rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  background: none;
+  border: 2px solid #fff;
+  /* Seen on a white photo too. */
+  box-shadow: 0 0 3px rgb(0 0 0 / 60%), inset 0 0 3px rgb(0 0 0 / 60%);
+  text-shadow: 0 0 3px rgb(0 0 0 / 80%);
+}
+
+.viewer .about::after {
+  position: absolute;
+  inset: -0.625rem;
+  content: "";
+}
+
+.viewer .info {
+  position: relative;
+  flex: 0 0 20rem;
+  padding: 1.25rem;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  background: #1a1a1a;
+}
+
+.gallery .viewer .info h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+}
+
+.viewer .info dt {
+  font-size: 0.875rem;
+  opacity: 0.7;
+}
+
+.viewer .info dd {
+  margin-bottom: 0.75rem;
+}
+
+.viewer .info a {
+  color: #ff8f7c;
+}
+
+.place {
+  margin-bottom: 1rem;
+}
+
+.place summary {
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+
+.place form {
+  max-width: 32rem;
+}
+
+/* Upright, the panel comes up from below and the photo keeps the upper part. */
+@media (max-width: 44rem) and (orientation: portrait) {
+  .viewer[open] {
+    flex-direction: column;
+  }
+
+  .viewer .info {
+    flex: 0 0 auto;
+    max-height: 55%;
+    min-height: 14rem;
+    border-radius: 1rem 1rem 0 0;
+  }
+}
+
 .viewer .prev,
 .viewer .next {
   bottom: 0.75rem;
@@ -182,11 +270,174 @@ body:has(.viewer[open]) {
   right: 0.75rem;
 }
 
+/* Something is on its way: a turning ring, on whatever was pressed. */
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.ring,
+.video::before,
+.card-link[data-waiting] .cover::after,
+.buttons .main[data-waiting]::after,
+.film[data-waiting] .play::after {
+  position: absolute;
+  inset: 0;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin: auto;
+  content: "";
+  border: 4px solid rgb(255 255 255 / 30%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: turn 0.9s linear infinite;
+}
+
+.card-link[data-waiting] .cover::after {
+  /* Seen on a light photo too. */
+  background: rgb(0 0 0 / 55%);
+  box-shadow: 0 0 0 0.5rem rgb(0 0 0 / 55%);
+}
+
+/* On a video the ring runs round the play button instead. */
+.film[data-waiting]:has(.play) .cover::after {
+  content: none;
+}
+
+.film[data-waiting] .play {
+  border-color: transparent;
+}
+
+.film[data-waiting] .play::after,
+.buttons .main[data-waiting]::after {
+  inset: -2px;
+  width: auto;
+  height: auto;
+  margin: 0;
+}
+
+.buttons .main {
+  position: relative;
+}
+
+/* A link with an icon turns the icon, one without gets a small ring after it. */
+a[data-waiting]:not(.card-link) > .icon:first-child {
+  border: 3px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: turn 0.9s linear infinite;
+}
+
+a[data-waiting]:not(.card-link) > .icon:first-child path {
+  display: none;
+}
+
+a[data-waiting]:not(.card-link, :has(> .icon))::after {
+  display: inline-block;
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-left: 0.5rem;
+  vertical-align: -0.0625rem;
+  content: "";
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: turn 0.9s linear infinite;
+}
+
+/*
+ * The whole player fits the window under what is above it: --above is the
+ * header, the path and the title. What to watch next takes the room beside it.
+ */
+.watch {
+  --above: 15rem;
+  --tall: calc((100dvh - var(--above) - var(--test-bar, 0rem)) * 16 / 9);
+
+  display: grid;
+  grid-template-columns: min(100% - 19.25rem, var(--tall)) minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.watch .video:only-child {
+  grid-column: 1 / -1;
+}
+
+.up-next {
+  position: relative;
+}
+
+/* As tall as the player, whatever it holds, and scrolled on its own. */
+.up-next > div {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+}
+
+.gallery .up-next h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.0625rem;
+}
+
+.up-next section + section {
+  margin-top: 1.25rem;
+}
+
+.up-next ul {
+  display: grid;
+  gap: 0.625rem;
+  list-style: none;
+}
+
+.up-next .card-link {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.up-next .name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.up-next .card-link.film .play {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.up-next .play .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.up-next .film .badge {
+  display: none;
+}
+
 .video {
-  width: 100%;
+  position: relative;
+  width: min(100%, var(--tall));
   aspect-ratio: 16 / 9;
-  border: 0;
   background: #000;
+}
+
+.video iframe {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  /* Else a dark page paints the frame white before Drive answers. */
+  color-scheme: light;
+}
+
+.gallery .video-title {
+  font-size: 1.25rem;
 }
 
 .link {
@@ -278,13 +529,14 @@ body:has(.viewer[open]) {
 }
 
 .find[aria-busy="true"] .icon-search {
-  animation: wait 0.8s ease-in-out infinite alternate;
+  border: 3px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: turn 0.9s linear infinite;
 }
 
-@keyframes wait {
-  to {
-    opacity: 0.2;
-  }
+.find[aria-busy="true"] .icon-search path {
+  display: none;
 }
 
 .views {
@@ -463,6 +715,10 @@ body:has(.viewer[open]) {
   flex-direction: column;
   gap: 1rem;
   width: 100%;
+  max-width: 60rem;
+}
+
+.members .add-member {
   max-width: 34rem;
 }
 
@@ -475,20 +731,72 @@ body:has(.viewer[open]) {
 }
 
 .members li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 0;
   border-bottom: 1px solid var(--line);
 }
 
-.members li p,
-.members summary {
-  padding: 0.75rem 0;
+.members .who {
+  display: flex;
+  flex: 1 1 20rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.625rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.members summary {
+.members .member-name {
+  font-weight: 600;
+}
+
+.members .face {
+  object-fit: cover;
+  color: inherit;
+  background: var(--soft);
+}
+
+.members button.member-name {
+  min-height: 2.75rem;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent);
+  background: none;
+  border: 0;
   cursor: pointer;
 }
 
+.members dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  width: 100%;
+  padding: 0.25rem 0 0.5rem 3.375rem;
+}
+
+.members dt {
+  opacity: 0.65;
+}
+
+.members .role {
+  font-size: 0.875rem;
+  opacity: 0.6;
+}
+
+.members .email {
+  opacity: 0.7;
+}
+
+.members li > p {
+  width: 100%;
+}
+
 .members li strong {
-  margin-left: 0.5rem;
   color: var(--accent);
 }
 
@@ -497,13 +805,47 @@ body:has(.viewer[open]) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  padding-bottom: 0.875rem;
+}
+
+.change-member select {
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  font: inherit;
+  color: var(--foreground);
+  background: var(--background);
+  border: 2px solid var(--accent);
+  border-radius: 0.625rem;
+}
+
+.members .address button {
+  min-height: 2rem;
+  padding: 0 0.375rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.change-member input {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  /* below 16px iOS zooms the page on focus */
+  font: inherit;
+  color: inherit;
+  background: var(--soft);
+  border: 2px solid var(--accent);
+  border-radius: 0.625rem;
 }
 
 .change-member button {
   min-height: 2.75rem;
-  padding: 0 0.875rem;
+  padding: 0 0.75rem;
   font: inherit;
+  font-size: 0.9375rem;
   color: inherit;
   background: var(--soft);
   border: 0;
@@ -594,8 +936,192 @@ body:has(.viewer[open]) {
   list-style: none;
 }
 
+/* A line leads from a folder to those in it. */
 .tree ul ul {
-  margin-left: 0.875rem;
+  margin-left: 0.8125rem;
+  padding-left: 0.25rem;
+  border-left: 1px solid var(--line);
+}
+
+/* Deeper than this the names would have no room left. */
+.tree ul ul ul ul ul {
+  margin-left: 0;
+}
+
+.side {
+  scrollbar-width: thin;
+}
+
+.side-hide {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  margin-bottom: 0.25rem;
+  padding: 0 0.375rem;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0.5rem;
+  opacity: 0.75;
+  cursor: pointer;
+}
+
+.side-hide:hover {
+  background: var(--soft);
+  opacity: 1;
+}
+
+@media (min-width: 44.01rem) {
+  [data-folders="hidden"] .shell:has(> .side) {
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  [data-folders="hidden"] .side-body {
+    display: none;
+  }
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.view {
+  display: flex;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.view [role="group"] {
+  display: flex;
+  padding: 0.1875rem;
+  background: var(--soft);
+  border-radius: 0.625rem;
+}
+
+.view button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0.5rem;
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+.view button[aria-pressed="true"] {
+  color: var(--background);
+  background: var(--accent);
+  opacity: 1;
+}
+
+.square {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 2px solid currentColor;
+  border-radius: 0.125rem;
+}
+
+.square.medium {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.square.large {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* How many fit on a row; a phone counts them out below. */
+.sized {
+  --least: 10rem;
+}
+
+.cards.sized {
+  --least: 14rem;
+}
+
+[data-size="small"] .sized {
+  --least: 6.5rem;
+}
+
+[data-size="small"] .cards.sized {
+  --least: 9rem;
+}
+
+[data-size="large"] .sized {
+  --least: 20rem;
+}
+
+.shell .sized {
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--least), 100%), 1fr));
+}
+
+.photos .name {
+  display: none;
+}
+
+/* The list: one to a row, the picture on the left and its name beside it. */
+.sized {
+  --thumb: 5.5rem;
+}
+
+[data-size="small"] .sized {
+  --thumb: 3.5rem;
+}
+
+[data-size="large"] .sized {
+  --thumb: 9rem;
+}
+
+[data-photos="list"] .shell .sized {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+}
+
+[data-photos="list"] .photos.sized button {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  aspect-ratio: auto;
+  padding: 0 0.75rem 0 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: var(--soft);
+  border-radius: 0.5rem;
+}
+
+[data-photos="list"] .photos.sized img {
+  flex: none;
+  width: var(--thumb);
+  height: var(--thumb);
+}
+
+[data-photos="list"] .photos.sized .name {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-photos="list"] .cards.sized .card-link {
+  display: grid;
+  grid-template-columns: calc(var(--thumb) * 1.6) minmax(0, 1fr);
+  align-content: center;
+  gap: 0 0.875rem;
+}
+
+[data-photos="list"] .cards.sized .cover {
+  grid-row: 1 / span 4;
 }
 
 .node {
@@ -616,6 +1142,9 @@ body:has(.viewer[open]) {
 }
 
 .node button {
+  align-self: center;
+  height: 2.25rem;
+  border-radius: 0.375rem;
   display: grid;
   place-items: center;
   color: inherit;
@@ -641,6 +1170,19 @@ body:has(.viewer[open]) {
   min-width: 0;
   min-height: 2.5rem;
   padding: 0.375rem 0.5rem 0.375rem 0;
+}
+
+/* A long name takes two lines; the whole of it shows on pointing. */
+.node a > span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.node a > .icon {
+  flex: none;
 }
 
 .node .icon-folder {
@@ -751,7 +1293,7 @@ body:has(.viewer[open]) {
 }
 
 .card-link:hover .name {
-  text-decoration: underline;
+  color: var(--accent);
 }
 
 .title {
@@ -1222,9 +1764,30 @@ body:has(.viewer[open]) {
   .views {
     grid-column: 1 / -1;
   }
+
+  /* The header has a second row. */
+  .watch {
+    --above: 18.5rem;
+  }
+}
+
+/* A phone on its side: the player alone fills the height, a short scroll away. */
+@media (max-height: 32rem) and (orientation: landscape) {
+  .watch {
+    --above: 1rem;
+  }
 }
 
 @media (max-width: 68rem) {
+  /* No room beside the player: what is next goes under it. */
+  .watch {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .up-next > div {
+    position: static;
+  }
+
   .shell {
     grid-template-columns: 14.5rem minmax(0, 1fr);
     gap: 1.25rem;
@@ -1341,8 +1904,33 @@ body:has(.viewer[open]) {
     gap: 1rem 0.75rem;
   }
 
-  .photos {
+  .side-hide {
+    display: none;
+  }
+
+  .shell .photos.sized {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .shell .cards.sized {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-size="small"] .shell .photos.sized {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  [data-size="small"] .shell .cards.sized {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  [data-size="large"] .shell .sized.sized {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* After the sizes, as strong as they are: a list has one to a row. */
+  [data-photos="list"] .shell .sized.sized {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .news .cards li:nth-child(n + 5) {

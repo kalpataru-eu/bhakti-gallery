@@ -152,7 +152,7 @@ export function AudioPlayer({ tracks, start }: Props) {
           <button type="button" aria-label={`${SKIP_S} секунди назад`} onClick={() => seek(time - SKIP_S)}>
             −{SKIP_S}
           </button>
-          <button type="button" className="main" aria-label={playing ? "Пауза" : "Пусни"} onClick={toggle}>
+          <button type="button" className="main" data-waiting={(waiting && playing && !failed) || undefined} aria-label={playing ? "Пауза" : "Пусни"} onClick={toggle}>
             <Icon name={playing ? "pause" : "play"} />
           </button>
           <button type="button" aria-label={`${SKIP_S} секунди напред`} onClick={() => seek(time + SKIP_S)}>
