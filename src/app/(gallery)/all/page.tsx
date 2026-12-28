@@ -102,7 +102,7 @@ export default async function AllPage({ searchParams }: Props) {
     }
     if (type === "video") {
       return (
-        <ul className="cards">
+        <ul className="cards sized">
           {files.map((file) => (
             <li key={file.id}>
               <VideoCard id={file.id} name={file.name} note={where(file)} type={kind} />
@@ -168,7 +168,7 @@ export default async function AllPage({ searchParams }: Props) {
       <div className="content">
         <div className="heading">
           <h1>{heading}</h1>
-          {kind === "photo" && albums.size > 0 && <ViewSwitch />}
+          {(kind === "photo" || kind === "video") && cards > 0 && <ViewSwitch />}
         </div>
         {kind === "audio" ? (
           <AudioGroups

@@ -87,6 +87,7 @@ function Rows({ items, folderId, type }: Omit<RowProps, "item"> & { items: Item[
 
 export function MediaGrid({ folder, crumbs, items, next, path, page, filter, catalog, lead, note }: Props) {
   const type = filter?.kind;
+  const pictures = type === "photo" || type === "video";
   const folders = items.filter((item) => item.kind === "folder");
   const photos = items.filter((item) => item.kind === "photo" && !item.openInDrive);
   const videos = items.filter((item) => item.kind === "video" && !item.openInDrive);
@@ -109,7 +110,7 @@ export function MediaGrid({ folder, crumbs, items, next, path, page, filter, cat
       )}
       <div className="heading">
         <h1>{title(folder)}</h1>
-        {(photos.length > 0 || (type === "photo" && folders.length > 0)) && <ViewSwitch />}
+        {(photos.length > 0 || videos.length > 0 || (pictures && folders.length > 0)) && <ViewSwitch />}
       </div>
       {note}
       {filter && !filter.folders && (
@@ -118,7 +119,7 @@ export function MediaGrid({ folder, crumbs, items, next, path, page, filter, cat
       {lead}
       {lead && folders.length > 0 && <h2>Папки</h2>}
       {folders.length > 0 && (
-        <ul className={type === "photo" ? "cards sized" : "cards"}>
+        <ul className={pictures ? "cards sized" : "cards"}>
           {folders.map(({ id, name }) => (
             <li key={id}>
               <FolderCard href={withType(`/f/${id}`, type)} name={name} known={known.get(id)} type={type} />
@@ -127,7 +128,7 @@ export function MediaGrid({ folder, crumbs, items, next, path, page, filter, cat
         </ul>
       )}
       {videos.length > 0 && (
-        <ul className="cards">
+        <ul className="cards sized">
           {videos.map(({ id, name }) => (
             <li key={id}>
               <VideoCard id={id} name={name} type={type} />

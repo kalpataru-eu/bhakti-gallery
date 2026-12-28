@@ -1008,12 +1008,12 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
 .view button {
   display: grid;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.125rem;
+  height: 2rem;
   color: inherit;
   background: none;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: 0.4375rem;
   opacity: 0.65;
   cursor: pointer;
 }
@@ -1024,21 +1024,26 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
   opacity: 1;
 }
 
+.view .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
 .square {
-  width: 0.5rem;
-  height: 0.5rem;
+  width: 0.4375rem;
+  height: 0.4375rem;
   border: 2px solid currentColor;
   border-radius: 0.125rem;
 }
 
 .square.medium {
-  width: 0.875rem;
-  height: 0.875rem;
+  width: 0.6875rem;
+  height: 0.6875rem;
 }
 
 .square.large {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1rem;
+  height: 1rem;
 }
 
 /* How many fit on a row; a phone counts them out below. */
@@ -1122,6 +1127,21 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
 
 [data-photos="list"] .cards.sized .cover {
   grid-row: 1 / span 4;
+}
+
+[data-photos="list"] .cards.sized .film .badge {
+  display: none;
+}
+
+/* As strong as the rule that sizes the button on a card, and after it. */
+[data-photos="list"] .cards.sized .film .play {
+  width: 2rem;
+  height: 2rem;
+}
+
+[data-photos="list"] .cards.sized .film .play .icon {
+  width: 0.875rem;
+  height: 0.875rem;
 }
 
 .node {

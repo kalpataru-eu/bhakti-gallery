@@ -42,7 +42,7 @@ const SIZES = [
   ["large", "Големи"],
 ] as const;
 
-/** Grid or list, and how large the photos are. */
+/** Grid or list, and how large the photos and videos are. */
 export function ViewSwitch() {
   const [shape, setShape] = useView("photos");
   const [size, setSize] = useView("size");
@@ -55,7 +55,7 @@ export function ViewSwitch() {
           </button>
         ))}
       </div>
-      <div role="group" aria-label="Размер на снимките">
+      <div role="group" aria-label="Размер">
         {SIZES.map(([value, label]) => (
           <button key={value} type="button" title={label} aria-label={label} aria-pressed={size === value} onClick={() => setSize(value)}>
             <span className={`square ${value}`} />
