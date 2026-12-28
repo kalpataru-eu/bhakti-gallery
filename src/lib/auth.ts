@@ -202,6 +202,8 @@ export const fillMembers = async (by: string) => members.fillFrom(by, await fetc
 export const joinMembers = members.join;
 export const splitMember = members.split;
 export const removeMember = (by: string, email: string) => changed(members.remove(by, email));
+export const setActive = (by: string, email: string, active: boolean) =>
+  changed(members.setActive(by, email, active));
 export const setRole = (by: string, email: string, role: "admin" | "user") =>
   changed(members.setRole(by, email, role));
 

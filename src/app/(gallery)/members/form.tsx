@@ -68,7 +68,7 @@ type Props = {
 
 /** One person with what can be done beside the addresses; removing asks once more. */
 export function Member({ person, me, others }: Props) {
-  const { id, emails, name, admin, photo } = person;
+  const { id, emails, name, admin, active, photo } = person;
   const [open, setOpen] = useState(false);
   const [doing, setDoing] = useState<"name" | "join" | "remove" | null>(null);
   const [reply, action, busy] = useActionState(async (last: Reply, form: FormData) => {
@@ -125,6 +125,7 @@ export function Member({ person, me, others }: Props) {
           </form>
         ))}
         {admin ? <strong>админ</strong> : <span className="role">ученик</span>}
+        {!active && <span className="stopped">достъпът е спрян</span>}
       </div>
       <form action={action} className="change-member">
         <input type="hidden" name="email" value={emails[0]} />
@@ -185,6 +186,9 @@ export function Member({ person, me, others }: Props) {
               <>
                 <button type="submit" name="what" value={admin ? "user" : "admin"} disabled={busy}>
                   {admin ? "Направи ученик" : "Направи админ"}
+                </button>
+                <button type="submit" name="what" value={active ? "stop" : "start"} disabled={busy}>
+                  {active ? "Спри достъпа" : "Пусни достъпа"}
                 </button>
                 <button type="button" onClick={() => setDoing("remove")}>
                   Махни

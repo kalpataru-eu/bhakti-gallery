@@ -3,7 +3,7 @@ import { DETAILS, type Detail, type Student } from "./students";
 
 export type Member = { email: string; admin: boolean };
 type Details = Record<Detail, string | null>;
-export type Person = { id: string; emails: string[]; admin: boolean; photo: boolean } & Details;
+export type Person = { id: string; emails: string[]; admin: boolean; active: boolean; photo: boolean } & Details;
 export type Change = "done" | "same" | "refused";
 
 const TIMEOUT_MS = 8_000;
@@ -11,7 +11,7 @@ const collator = new Intl.Collator("bg", { sensitivity: "base", numeric: true })
 
 export const normalize = (value: string) => value.trim().toLowerCase();
 
-type Row = Member & { person: string; photo: boolean } & Details;
+type Row = Member & { person: string; active: boolean; photo: boolean } & Details;
 
 const COLUMNS = [...DETAILS, "photo"];
 /** What is known stays; only the gaps are filled. */
@@ -34,12 +34,13 @@ export function byPerson(rows: Row[]): Person[] {
 /**
  * The members table. Every change checks in the same statement that whoever
  * asks is an admin at that moment. Nobody can change themselves, and the admins
- * are locked meanwhile, so at least one always remains. A role and a removal
- * go for all the addresses of a person.
+ * are locked meanwhile, so at least one always remains. A role, a stop
+ * and a removal go for all the addresses of a person.
  */
 export function createMembers(query: Query, readSheet: () => Promise<string[][]>) {
+  /** Those who may enter; whoever is stopped is as good as not there. */
   const select = () =>
-    query<Member>("select email, role = 'admin' as admin from members order by email", [], TIMEOUT_MS);
+    query<Member>("select email, role = 'admin' as admin from members where active order by email", [], TIMEOUT_MS);
 
   /** The first time only: the people from the sheet that was used before. */
   async function fill(): Promise<void> {
@@ -65,10 +66,10 @@ export function createMembers(query: Query, readSheet: () => Promise<string[][]>
   async function change(statement: string, values: [string, string, ...unknown[]], then = ""): Promise<Change> {
     const [by, email, ...rest] = values;
     const [row] = await query<{ allowed: boolean | null; done: boolean }>(
-      `with admins as (select email, person from members where role = 'admin' order by email for update),
+      `with admins as (select email, person from members where role = 'admin' and active order by email for update),
             asked as (select coalesce(bool_or(email = $1), false) as allowed from admins),
             mine as (select person from admins where email = $1),
-            target as (select person, role from members where email = $2),
+            target as (select person, role, active from members where email = $2),
             changed as (${statement} returning 1)${then}
        select asked.allowed, exists (select 1 from changed) as done from asked`,
       [normalize(by), normalize(email), ...rest],
@@ -89,7 +90,7 @@ export function createMembers(query: Query, readSheet: () => Promise<string[][]>
     people: async () =>
       byPerson(
         await query<Row>(
-          `select email, role = 'admin' as admin, person, ${DETAILS.join(", ")}, photo is not null as photo
+          `select email, role = 'admin' as admin, active, person, ${DETAILS.join(", ")}, photo is not null as photo
            from members left join people using (person)`,
           [],
           TIMEOUT_MS,
@@ -135,7 +136,7 @@ export function createMembers(query: Query, readSheet: () => Promise<string[][]>
          from unnest($2::text[], ${types.join(", ")})
               with ordinality as sheet (email, ${COLUMNS.join(", ")}, place)
          join members using (email)
-         where exists (select 1 from members where email = $1 and role = 'admin')
+         where exists (select 1 from members where email = $1 and role = 'admin' and active)
          order by person, place
          on conflict (person) do update set ${FILL_GAPS}
          returning person`,
@@ -151,7 +152,8 @@ export function createMembers(query: Query, readSheet: () => Promise<string[][]>
     },
     /**
      * The addresses of `other` go to the person with `email`. Not when the roles
-     * differ: joining must not give rights to anyone or take them away.
+     * differ or one is stopped: joining must not give rights to anyone or take
+     * them away.
      */
     join: (by: string, email: string, other: string) =>
       change(
@@ -159,6 +161,7 @@ export function createMembers(query: Query, readSheet: () => Promise<string[][]>
          where person = (select person from members where email = $3)
            and person <> (select person from target)
            and role = (select role from target)
+           and active = (select active from target)
            and (select allowed from asked)`,
         [by, email, normalize(other)],
         `, kept as (
@@ -193,6 +196,12 @@ export function createMembers(query: Query, readSheet: () => Promise<string[][]>
         `, gone as (
              delete from people where person = (select person from target)
                and exists (select 1 from changed))`,
+      ),
+    setActive: (by: string, email: string, active: boolean) =>
+      change(
+        `update members set active = $3::boolean where person = (select person from target)
+           and person <> (select person from mine) and active <> $3::boolean and (select allowed from asked)`,
+        [by, email, active],
       ),
     setRole: (by: string, email: string, role: "admin" | "user") =>
       change(
