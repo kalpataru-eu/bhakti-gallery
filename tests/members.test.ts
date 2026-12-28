@@ -12,6 +12,7 @@ const world = vi.hoisted(() => ({
   role: vi.fn(async (): Promise<string> => "done"),
   name: vi.fn(async (): Promise<string> => "done"),
   join: vi.fn(async (): Promise<string> => "same"),
+  active: vi.fn(async (): Promise<string> => "done"),
   list: vi.fn(async () => []),
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
@@ -22,6 +23,7 @@ vi.mock("@/lib/auth", () => ({
   addMember: world.add,
   removeMember: world.remove,
   setRole: world.role,
+  setActive: world.active,
   renameMember: world.name,
   joinMembers: world.join,
   splitMember: async () => "done",
@@ -70,11 +72,12 @@ it("is closed to everyone but an admin", async () => {
     expect(await send("new@example.org").catch(digest)).toContain(answer);
     expect(await MembersPage().catch(digest)).toContain(answer);
     expect(await call("Някой").catch(digest)).toContain(answer);
-    for (const what of ["remove", "admin"]) expect(await press(what).catch(digest)).toContain(answer);
+    for (const what of ["remove", "admin", "stop", "start"]) expect(await press(what).catch(digest)).toContain(answer);
   }
   expect(world.remove).not.toHaveBeenCalled();
   expect(world.role).not.toHaveBeenCalled();
   expect(world.name).not.toHaveBeenCalled();
+  expect(world.active).not.toHaveBeenCalled();
   expect(world.add).not.toHaveBeenCalled();
   expect(world.list).not.toHaveBeenCalled();
 });
@@ -142,8 +145,17 @@ it("says why two people of different roles are not joined", async () => {
   expect(world.join).toHaveBeenCalledWith("boss@example.org", "user@example.org", "boss@example.org");
 });
 
+it("stops and gives back someone's access", async () => {
+  as("boss@example.org");
+  await press("stop");
+  expect(world.active).toHaveBeenLastCalledWith("boss@example.org", "user@example.org", false);
+  await press("start");
+  expect(world.active).toHaveBeenLastCalledWith("boss@example.org", "user@example.org", true);
+  expect(world.remove).not.toHaveBeenCalled();
+});
+
 it("lists each person once, admins first, then by the alphabet", () => {
-  const row = (email: string, name: string | null = null, admin = false, person = email) => ({ ...Object.fromEntries(DETAILS.map((field) => [field, null])) as Record<Detail, null>, email, name, admin, person, photo: false });
+  const row = (email: string, name: string | null = null, admin = false, person = email) => ({ ...Object.fromEntries(DETAILS.map((field) => [field, null])) as Record<Detail, null>, email, name, admin, person, active: true, photo: false });
   const people = byPerson([
     row("zed@x.org"),
     row("b@x.org", "Яна", false, "yana"),

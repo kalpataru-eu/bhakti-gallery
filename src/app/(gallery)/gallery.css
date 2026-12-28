@@ -715,7 +715,7 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
   flex-direction: column;
   gap: 1rem;
   width: 100%;
-  max-width: 60rem;
+  max-width: 72rem;
 }
 
 .members .add-member {
@@ -781,6 +781,24 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
 
 .members dt {
   opacity: 0.65;
+}
+
+.members [data-stopped] .face,
+.members [data-stopped] .member-name,
+.members [data-stopped] .address {
+  opacity: 0.45;
+}
+
+.members .stopped {
+  padding: 0.125rem 0.5rem;
+  font-size: 0.8125rem;
+  border: 1px solid currentColor;
+  border-radius: 1rem;
+}
+
+.members h2 small {
+  font-weight: 400;
+  opacity: 0.7;
 }
 
 .members .role {

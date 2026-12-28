@@ -7,6 +7,7 @@ import {
   joinMembers,
   removeMember,
   renameMember,
+  setActive,
   setMemberPhoto,
   setRole,
   splitMember,
@@ -56,6 +57,7 @@ export async function change(_: Reply, form: FormData): Promise<Reply> {
   try {
     let result;
     if (what === "admin" || what === "user") result = await setRole(by, email, what);
+    else if (what === "stop" || what === "start") result = await setActive(by, email, what === "start");
     else if (what === "remove") result = await removeMember(by, email);
     else if (what === "name") {
       const photo = form.get("photo");
@@ -71,7 +73,7 @@ export async function change(_: Reply, form: FormData): Promise<Reply> {
     else return { message: "", failed: true };
     if (result === "refused") return REFUSED;
     if (what === "join" && result === "same") {
-      return { message: "Не са обединени: двата имейла трябва да са с еднаква роля.", failed: true };
+      return { message: "Не са обединени: двата имейла трябва да са с еднаква роля и еднакъв достъп.", failed: true };
     }
   } catch (error) {
     return failure(error);

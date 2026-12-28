@@ -39,6 +39,7 @@ Each change checks in its own statement that the sender is an admin now; nobody 
 admin always remains. The site rereads the table every 5 minutes and keeps a copy in Redis for when the
 database is down. Development has its own table and its own copy: adding someone there gives no live access.
 
+Someone with `active` false stays in the table but may not enter (an instance notices within 5 minutes).
 Addresses of one person carry the same `person`; a role and a removal go for all of them. `people` holds what an
 admin notes about a person: name, photo and what the students' sheet says of them (`src/lib/students.ts`; phone and
 birthday are deliberately not read). A button on `/members` fills the gaps from the sheet and adds nobody. Admins
