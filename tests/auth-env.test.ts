@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// The first load of the auth library is slow while other checks run beside it.
+vi.setConfig({ testTimeout: 20_000 });
+
 // getAuth keeps what it built, so every test loads the module afresh.
 const freshGetAuth = async () => (await import("@/lib/auth")).getAuth;
 

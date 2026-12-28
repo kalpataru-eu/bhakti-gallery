@@ -2,12 +2,16 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { add, change } from "@/app/(gallery)/members/actions";
 import MembersPage from "@/app/(gallery)/members/page";
 import { currentProfile } from "@/lib/member";
+import { byPerson } from "@/lib/members";
+import { DETAILS, type Detail } from "@/lib/students";
 
 const world = vi.hoisted(() => ({
   user: null as object | null,
   add: vi.fn(async (): Promise<string> => "done"),
   remove: vi.fn(async (): Promise<string> => "done"),
   role: vi.fn(async (): Promise<string> => "done"),
+  name: vi.fn(async (): Promise<string> => "done"),
+  join: vi.fn(async (): Promise<string> => "same"),
   list: vi.fn(async () => []),
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
@@ -18,6 +22,9 @@ vi.mock("@/lib/auth", () => ({
   addMember: world.add,
   removeMember: world.remove,
   setRole: world.role,
+  renameMember: world.name,
+  joinMembers: world.join,
+  splitMember: async () => "done",
   listMembers: world.list,
   getAuth: () => ({ api: { getSession: async () => world.user && { user: world.user } } }),
 }));
@@ -27,6 +34,13 @@ function send(email: string) {
   const form = new FormData();
   form.set("email", email);
   return add({ message: "" }, form);
+}
+function call(name: string) {
+  const form = new FormData();
+  form.set("email", "user@example.org");
+  form.set("what", "name");
+  form.set("name", name);
+  return change({ message: "" }, form);
 }
 function press(what: string) {
   const form = new FormData();
@@ -40,6 +54,7 @@ beforeEach(() => {
   world.add.mockReset().mockResolvedValue("done");
   world.remove.mockClear();
   world.role.mockClear();
+  world.name.mockClear();
   world.list.mockClear();
 });
 
@@ -54,10 +69,12 @@ it("is closed to everyone but an admin", async () => {
     enter();
     expect(await send("new@example.org").catch(digest)).toContain(answer);
     expect(await MembersPage().catch(digest)).toContain(answer);
+    expect(await call("Някой").catch(digest)).toContain(answer);
     for (const what of ["remove", "admin"]) expect(await press(what).catch(digest)).toContain(answer);
   }
   expect(world.remove).not.toHaveBeenCalled();
   expect(world.role).not.toHaveBeenCalled();
+  expect(world.name).not.toHaveBeenCalled();
   expect(world.add).not.toHaveBeenCalled();
   expect(world.list).not.toHaveBeenCalled();
 });
@@ -103,4 +120,41 @@ it("changes a role or removes, and nothing else", async () => {
   expect((await press("drop")).failed).toBe(true);
   expect(world.role).toHaveBeenCalledTimes(1);
   expect(world.remove).toHaveBeenCalledTimes(1);
+});
+
+it("names a person, as it is written, and takes the name away", async () => {
+  as("boss@example.org");
+  await call("  Радха  Даси ");
+  expect(world.name).toHaveBeenLastCalledWith("boss@example.org", "user@example.org", "Радха Даси");
+  await call(" ");
+  expect(world.name).toHaveBeenLastCalledWith("boss@example.org", "user@example.org", "");
+  expect((await call("а".repeat(101))).failed).toBe(true);
+  expect(world.name).toHaveBeenCalledTimes(2);
+});
+
+it("says why two people of different roles are not joined", async () => {
+  as("boss@example.org");
+  const form = new FormData();
+  form.set("email", "user@example.org");
+  form.set("what", "join");
+  form.set("other", "boss@example.org");
+  expect((await change({ message: "" }, form)).message).toContain("еднаква роля");
+  expect(world.join).toHaveBeenCalledWith("boss@example.org", "user@example.org", "boss@example.org");
+});
+
+it("lists each person once, admins first, then by the alphabet", () => {
+  const row = (email: string, name: string | null = null, admin = false, person = email) => ({ ...Object.fromEntries(DETAILS.map((field) => [field, null])) as Record<Detail, null>, email, name, admin, person, photo: false });
+  const people = byPerson([
+    row("zed@x.org"),
+    row("b@x.org", "Яна", false, "yana"),
+    row("c@x.org", "анна"),
+    row("y@x.org", "Явор", true),
+    row("abe@x.org"),
+    row("a@x.org", "Яна", false, "yana"),
+    row("d@x.org", null, true),
+  ]);
+  expect(people.map(({ name, emails }) => name ?? emails[0])).toEqual([
+    "Явор", "d@x.org", "анна", "Яна", "abe@x.org", "zed@x.org",
+  ]);
+  expect(people[3].emails).toEqual(["a@x.org", "b@x.org"]);
 });

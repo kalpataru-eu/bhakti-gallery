@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AccountMenu } from "@/components/AccountMenu";
 import { Brand } from "@/components/Brand";
+import { LinkWait } from "@/components/LinkWait";
 import { TopNav } from "@/components/TopNav";
 import { currentProfile } from "@/lib/member";
 import "./gallery.css";
@@ -15,6 +16,7 @@ export default async function GalleryLayout({ children }: { children: React.Reac
         {/* Reads the address only; the pages below stay outside this boundary. */}
         <Suspense>
           <TopNav />
+          <LinkWait />
         </Suspense>
         {profile && <AccountMenu profile={profile} version={process.env.APP_VERSION ?? ""} />}
       </header>

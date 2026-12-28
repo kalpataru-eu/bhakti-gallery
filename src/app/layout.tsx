@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Montserrat } from "next/font/google";
 import { THEME_SCRIPT } from "@/lib/theme";
+import { VIEW_SCRIPT } from "@/lib/view";
 import "./globals.css";
 
 const lettering = Montserrat({
@@ -20,7 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // The script below changes the element before React sees it.
     <html lang="bg" className={lettering.variable} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + ";" + VIEW_SCRIPT }} />
       </head>
       <body>
         {/* A developer's copy says so on every page, sign-in included. */}

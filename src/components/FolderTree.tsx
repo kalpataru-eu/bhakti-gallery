@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { withType, type MediaKind } from "@/lib/drive/types";
 import { Icon } from "./Icon";
+import { SideHide } from "./ViewSwitch";
 
 type Folder = { id: string; name: string; parent: string };
 
@@ -29,6 +30,12 @@ export function FolderTree({ folders, current, type }: Props) {
   }, [folders, current]);
 
   function branch(parent: string) {
+    /** Opening one closes the others beside it, so that the tree stays short. */
+    const turn = (id: string, open: boolean) =>
+      setToggled((all) => {
+        const beside = open ? children.get(parent)!.map((folder) => [folder.id, false]) : [];
+        return { ...all, ...Object.fromEntries(beside), [id]: open };
+      });
     return (
       <ul>
         {children.get(parent)?.map(({ id, name }) => {
@@ -42,7 +49,7 @@ export function FolderTree({ folders, current, type }: Props) {
                     type="button"
                     aria-expanded={open}
                     aria-label={`Подпапки на ${name}`}
-                    onClick={() => setToggled((all) => ({ ...all, [id]: !open }))}
+                    onClick={() => turn(id, !open)}
                   >
                     <Icon name="open" />
                   </button>
@@ -52,6 +59,7 @@ export function FolderTree({ folders, current, type }: Props) {
                 <Link
                   href={withType(`/f/${id}`, type)}
                   prefetch={false}
+                  title={name}
                   aria-current={id === current ? "page" : undefined}
                   onClick={() => setShown(false)}
                 >
@@ -69,6 +77,7 @@ export function FolderTree({ folders, current, type }: Props) {
 
   return (
     <nav className="side" aria-label="Папки">
+      <SideHide label="папките" />
       <button type="button" className="side-toggle" aria-expanded={shown} onClick={() => setShown(!shown)}>
         <Icon name="folder" />
         Всички папки

@@ -113,7 +113,7 @@ describe("player pages", () => {
 
   it("embed Drive's preview for a video", async () => {
     const out = await html(open(VideoPage, "vid"));
-    expect(out).toContain('src="https://drive.google.com/file/d/vid/preview"');
+    expect(out).toContain('src="https://drive.google.com/file/d/vid/preview?autoplay=1"');
     expect(out).toContain('allow="autoplay; fullscreen"');
     expect(out).toContain("Лекция.mp4");
   });

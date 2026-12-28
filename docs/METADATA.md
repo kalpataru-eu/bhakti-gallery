@@ -1,6 +1,6 @@
 # Metadata and the database
 
-Set up 2026-12-27. The site keeps its file list there; there is no metadata yet.
+Set up 2026-12-27. The site keeps its file list there; the only metadata yet is the places.
 
 ## Where things are stored
 | What | Where |
@@ -38,6 +38,16 @@ An empty table is filled once from the old Google sheet (`ALLOWLIST_SHEET_ID`: a
 Each change checks in its own statement that the sender is an admin now; nobody can change themselves, so an
 admin always remains. The site rereads the table every 5 minutes and keeps a copy in Redis for when the
 database is down. Development has its own table and its own copy: adding someone there gives no live access.
+
+Addresses of one person carry the same `person`; a role and a removal go for all of them. `people` holds what an
+admin notes about a person: name, photo and what the students' sheet says of them (`src/lib/students.ts`; phone and
+birthday are deliberately not read). A button on `/members` fills the gaps from the sheet and adds nobody. Admins
+alone see it, and it is not copied to Redis.
+
+## Places (built)
+`places` says where the photos of a folder were taken (`src/lib/places.ts`): an admin types it on the folder's
+page, and it holds for the folders inside too, unless they have their own. The rest of what the "i" on a photo
+shows (`/api/photo/[id]`) is read from Drive, or from the photo itself, when it is pressed; nothing is stored.
 
 ## Changing tables (built)
 1. Add a file `db/migrations/0001_short_name.sql` (then `0002_…`), starting with the line `-- Up Migration`.
