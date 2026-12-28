@@ -29,7 +29,7 @@ Use `DATABASE_URL` (pooled) in the app and `DATABASE_URL_UNPOOLED` for schema ch
 `file_list` has one row: the names of everything under the Public folder, as gzipped JSON
 (`src/lib/file-list.ts`). It is a copy of Drive and safe to empty. A page opened when it is over an hour
 old rebuilds it after answering; one instance at a time, and after a failure it waits five minutes.
-Raise `FORMAT` there when the shape of `Catalog` changes. Without a database (preview builds) or with one
+A list over three days old is not shown. Raise `FORMAT` there when the shape of `Catalog` changes. Without a database (preview builds) or with one
 that is down, the home page and folders still work.
 
 ## Changing tables (built)
