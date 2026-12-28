@@ -5,7 +5,7 @@ import AudioPage from "@/app/(gallery)/a/[id]/page";
 import VideoPage from "@/app/(gallery)/v/[id]/page";
 import { createLibrary } from "@/lib/drive/library";
 import type { DriveApi, RawFile } from "@/lib/drive/types";
-import { audioUrl, createDeck, nextTrack } from "@/lib/player";
+import { audioUrl, clock, createDeck, nextTrack } from "@/lib/player";
 
 const world = vi.hoisted(() => ({
   calls: [] as string[],
@@ -188,6 +188,12 @@ describe("player pages", () => {
 it("feeds audio from the gallery's own route", () => {
   expect(audioUrl("a_b-1")).toBe("/api/audio/a_b-1");
   expect(audioUrl("x/?")).toBe("/api/audio/x%2F%3F");
+});
+
+it("writes a time as a clock does", () => {
+  expect(clock(3)).toBe("0:03");
+  expect(clock(5912.9)).toBe("1:38:32");
+  expect(clock(NaN)).toBe("0:00");
 });
 
 it("finds the next track", () => {

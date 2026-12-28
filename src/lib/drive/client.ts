@@ -1,6 +1,6 @@
 import { auth, drive } from "@googleapis/drive";
 import { serviceAccount } from "../env";
-import { upstashKV, type KV } from "../kv";
+import { memoryKV, upstashKV, type KV } from "../kv";
 import { createLibrary } from "./library";
 import { createTypeIndex, type ScanFile } from "./type-index";
 import { isDriveId, type DriveApi, type RawFile } from "./types";
@@ -113,7 +113,7 @@ export async function scanDrive(): Promise<ScanFile[]> {
         corpora: "allDrives",
         pageSize: 1000,
         pageToken,
-        fields: "nextPageToken,incompleteSearch,files(id,mimeType,parents,shortcutDetails(targetId))",
+        fields: "nextPageToken,incompleteSearch,files(id,name,mimeType,createdTime,parents,shortcutDetails(targetId))",
         supportsAllDrives: true,
         includeItemsFromAllDrives: true,
       },
@@ -162,7 +162,9 @@ export function cachedDriveApi(api: DriveApi, kv: KV): DriveApi {
 let library: ReturnType<typeof createLibrary> | undefined;
 
 export function getLibrary() {
-  library ??= createLibrary(cachedDriveApi(googleDriveApi(), upstashKV()), ROOT_ID);
+  // Local work must not write to the live store's Drive cache.
+  const kv = process.env.NODE_ENV === "development" ? memoryKV() : upstashKV();
+  library ??= createLibrary(cachedDriveApi(googleDriveApi(), kv), ROOT_ID);
   return library;
 }
 

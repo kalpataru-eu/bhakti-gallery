@@ -1,15 +1,19 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ROOT_ID } from "@/lib/drive/client";
 import {
   driveViewUrl,
+  fileTitle,
   type Item,
   type MediaKind,
   type TypeFilter,
 } from "@/lib/drive/types";
+import type { Catalog } from "@/lib/drive/catalog";
+import { FolderCard, VideoCard } from "./Cards";
+import { Icon } from "./Icon";
 import { PhotoViewer } from "./PhotoViewer";
 
 const HOME = "Начало";
-const ICONS = { folder: "📁", photo: "🖼", video: "▶", audio: "♪" };
 const FILTERS: [kind: MediaKind | undefined, label: string][] = [
   [undefined, "Всички"],
   ["photo", "Снимки"],
@@ -31,6 +35,9 @@ type Props = {
   path: string;
   page?: string;
   filter?: TypeFilter;
+  catalog?: Catalog | null;
+  /** Shown above the folders. */
+  lead?: ReactNode;
 };
 
 // The root is "Public" on Drive; members know it as the start page.
@@ -45,8 +52,8 @@ type RowProps = { item: Item; folderId: string; type?: MediaKind };
 function Row({ item, folderId, type }: RowProps) {
   const label = (
     <>
-      <span aria-hidden="true">{ICONS[item.kind]}</span>
-      <span className="name">{item.name}</span>
+      <Icon name={item.kind} />
+      <span className="name">{item.kind === "folder" ? item.name : fileTitle(item.name)}</span>
     </>
   );
   if (item.openInDrive) {
@@ -83,11 +90,14 @@ function Rows({ items, folderId, type }: Omit<RowProps, "item"> & { items: Item[
   );
 }
 
-export function MediaGrid({ folder, crumbs, items, next, path, page, filter }: Props) {
+export function MediaGrid({ folder, crumbs, items, next, path, page, filter, catalog, lead }: Props) {
   const type = filter?.kind;
   const folders = items.filter((item) => item.kind === "folder");
   const photos = items.filter((item) => item.kind === "photo" && !item.openInDrive);
-  const files = items.filter((item) => !folders.includes(item) && !photos.includes(item));
+  const videos = items.filter((item) => item.kind === "video" && !item.openInDrive);
+  const shown = new Set([...folders, ...photos, ...videos]);
+  const files = items.filter((item) => !shown.has(item));
+  const known = new Map(catalog?.folders.map((entry) => [entry.id, entry]));
 
   return (
     <>
@@ -117,7 +127,26 @@ export function MediaGrid({ folder, crumbs, items, next, path, page, filter }: P
       {filter && !filter.folders && (
         <p>Филтърът на папките още се подготвя — засега се виждат всички папки.</p>
       )}
-      <Rows items={folders} folderId={folder.id} type={type} />
+      {lead}
+      {lead && folders.length > 0 && <h2>Папки</h2>}
+      {folders.length > 0 && (
+        <ul className="cards">
+          {folders.map(({ id, name }) => (
+            <li key={id}>
+              <FolderCard href={withType(`/f/${id}`, type)} name={name} known={known.get(id)} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {videos.length > 0 && (
+        <ul className="cards">
+          {videos.map(({ id, name }) => (
+            <li key={id}>
+              <VideoCard id={id} name={name} />
+            </li>
+          ))}
+        </ul>
+      )}
       {photos.length > 0 && (
         <PhotoViewer
           // A new folder, page or filter starts with the viewer closed.

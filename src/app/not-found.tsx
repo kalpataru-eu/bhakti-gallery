@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { Card } from "@/components/Card";
 
 export default function NotFound() {
   return (
-    <main className="card">
+    <Card>
       <h1>Няма такава страница</h1>
       <Link href="/">Към началото</Link>
-    </main>
+    </Card>
   );
 }

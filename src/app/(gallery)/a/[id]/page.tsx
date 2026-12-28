@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { AudioPlayer } from "@/components/AudioPlayer";
+import { folderPath } from "@/components/FolderPath";
 import { getLibrary } from "@/lib/drive/client";
 import { driveViewUrl } from "@/lib/drive/types";
 import { requireMember } from "@/lib/member";
@@ -36,12 +37,21 @@ export default async function AudioPage({ params, searchParams }: Props) {
   // A shortcut's address is not its target's id, which the list holds.
   const start = tracks.findIndex((track) => track.id === item.id);
 
-  return (
+  const player = (
     <AudioPlayer
       // Another address is another list: start the player afresh.
       key={`${item.id} ${from ?? ""}`}
       tracks={start < 0 ? [{ id: item.id, name: item.name }] : tracks}
       start={Math.max(start, 0)}
     />
+  );
+  const path = await folderPath(item.id);
+  return path ? (
+    <>
+      {path}
+      {player}
+    </>
+  ) : (
+    player
   );
 }

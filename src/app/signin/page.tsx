@@ -1,3 +1,5 @@
+import { headers } from "next/headers";
+import { Card } from "@/components/Card";
 import { SignInForm } from "./form";
 
 export default async function SignIn({
@@ -6,9 +8,14 @@ export default async function SignIn({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { error } = await searchParams;
+  // Google refuses the local address a phone opens a developer's copy at.
+  const onPhone =
+    process.env.NODE_ENV !== "production" &&
+    !!process.env.DEV_HOST &&
+    (await headers()).get("host") === process.env.DEV_HOST;
   return (
-    <main className="card">
-      <h1>Бхакти архив</h1>
+    <Card>
+      <h1>Вход</h1>
       {error && (
         <p role="alert">
           {error === "link"
@@ -16,10 +23,10 @@ export default async function SignIn({
             : "Входът не успя. Опитайте отново."}
         </p>
       )}
-      <SignInForm />
-      <p>
+      <SignInForm google={!onPhone} />
+      <p className="small">
         <a href="/privacy">Поверителност</a>
       </p>
-    </main>
+    </Card>
   );
 }

@@ -276,13 +276,14 @@ describe("what the handler serves", () => {
       "/callback/:id",
       "/sign-in/magic-link",
       "/magic-link/verify",
+      "/sign-out",
     ];
     const unused = Object.values(auth.api as Record<string, { path?: string }>)
       .map((endpoint) => endpoint.path)
       .filter((path): path is string => !!path && !used.includes(path))
       .map((path) => path.replace(/:\w+/g, "x"));
     expect(unused).toEqual(
-      expect.arrayContaining(["/update-user", "/sign-out", "/get-session"]),
+      expect.arrayContaining(["/update-user", "/revoke-sessions", "/get-session"]),
     );
     for (const path of unused) {
       const response = await auth.handler(
@@ -293,6 +294,24 @@ describe("what the handler serves", () => {
       );
       expect([path, response.status]).toEqual([path, 404]);
     }
+  });
+
+  it("signs out for good", async () => {
+    const { auth, sendLink } = setup();
+    const cookie = await signIn(auth, sendLink);
+    const session = () => auth.api.getSession({ headers: new Headers({ cookie }) });
+    expect(await session()).not.toBeNull();
+    // Better Auth refuses other origins too, but skips that check under test.
+    const response = await auth.handler(
+      new Request(`${ORIGIN}/api/auth/sign-out`, {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie, origin: ORIGIN },
+        body: "{}",
+      }),
+    );
+    expect(response.status).toBe(200);
+    // The old cookie, had someone kept it, opens nothing.
+    expect(await session()).toBeNull();
   });
 
   it("refuses an oversized body", async () => {

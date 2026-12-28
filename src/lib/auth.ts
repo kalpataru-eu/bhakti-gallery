@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
 import { betterAuth } from "better-auth";
 import {
   APIError,
@@ -27,6 +28,7 @@ const SERVED_PATHS = new Set(
     "/callback/google",
     "/sign-in/magic-link",
     "/magic-link/verify",
+    "/sign-out",
   ].map((path) => `/api/auth${path}`),
 );
 
@@ -41,6 +43,8 @@ export function makeAuth(o: {
   sendLink(email: string, url: string): Promise<void>;
   /** Runs the whole send; production does it after the reply has left. */
   defer?(task: () => Promise<void>): void | Promise<void>;
+  /** A second address of a developer's copy, for trying it on a phone. */
+  devHost?: string;
 }) {
   const key = (name: string) => `auth:${name}`;
   const defer = o.defer ?? ((task: () => Promise<void>) => task());
@@ -55,7 +59,16 @@ export function makeAuth(o: {
 
   const auth = betterAuth({
     secret: process.env.BETTER_AUTH_SECRET,
-    baseURL: process.env.BETTER_AUTH_URL,
+    ...(o.devHost
+      ? {
+          baseURL: {
+            allowedHosts: ["localhost:3000", o.devHost],
+            fallback: process.env.BETTER_AUTH_URL,
+          },
+          trustedOrigins: [`http://${o.devHost}`], // https alone is assumed
+          advanced: { trustedProxyHeaders: true }, // Next.js fills in http or https
+        }
+      : { baseURL: process.env.BETTER_AUTH_URL }),
     secondaryStorage: {
       get: (name) => o.kv.get(key(name)),
       set: (name, value, ttl) => o.kv.set(key(name), value, ttl),
@@ -162,6 +175,12 @@ export function isAllowed(email: string): Promise<boolean> {
   return allowlist.isAllowed(email);
 }
 
+/** Without a mail key a developer opens the link from this file, git-ignored. */
+async function keepLink(_to: string, url: string): Promise<void> {
+  await mkdir("node_modules/.cache", { recursive: true });
+  await writeFile("node_modules/.cache/signin-link.txt", url);
+}
+
 async function mail(to: string, url: string): Promise<void> {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -193,15 +212,17 @@ export function getAuth() {
     env(name);
   }
   // Only the emailed link needs it, so a developer can work without it.
-  if (process.env.NODE_ENV === "production") {
+  const live = process.env.NODE_ENV === "production";
+  if (live) {
     env("RESEND_API_KEY");
   } else if (!process.env.RESEND_API_KEY) {
-    console.warn("auth: no RESEND_API_KEY, sign-in links will not be mailed");
+    console.warn("auth: no RESEND_API_KEY, sign-in links go to node_modules/.cache/signin-link.txt");
   }
   auth = makeAuth({
     kv: getKV(),
     isAllowed,
-    sendLink: mail,
+    sendLink: live || process.env.RESEND_API_KEY ? mail : keepLink,
+    devHost: live ? undefined : process.env.DEV_HOST,
     defer: (task) => after(task),
   });
   return auth;
