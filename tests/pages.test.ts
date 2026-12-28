@@ -165,14 +165,16 @@ describe("folder pages", () => {
 describe("type filter", () => {
   const files = [
     file("talks", ROOT, FOLDER),
-    file("pictures", ROOT, FOLDER),
-    file("talk", "talks", "audio/mpeg"),
+    file("day", "talks", FOLDER),
+    file("pictures", "talks", FOLDER),
+    file("talk", "day", "audio/mpeg"),
+    file("own", "talks", "audio/mpeg"),
+    file("clip", "talks", "video/mp4"),
     file("pic", "pictures", "image/jpeg"),
-    file("own", ROOT, "audio/mpeg"),
-    file("snap", ROOT, "image/jpeg"),
+    file("snap", "talks", "image/jpeg"),
   ];
   const view = (type?: string | string[]) =>
-    html(RootPage({ searchParams: Promise.resolve({ type }) }));
+    html(FolderPage({ params: Promise.resolve({ id: "talks" }), searchParams: Promise.resolve({ type }) }));
 
   it("shows all folders with a note, and builds the index after the response", async () => {
     use(files);
@@ -187,30 +189,42 @@ describe("type filter", () => {
     expect(world.later).toHaveLength(1);
     expect(built).not.toContain("още се подготвя");
     expect(built).not.toContain("/f/pictures");
-    expect(built).toContain('href="/f/talks?type=audio"');
-    expect(built).toContain('href="/a/own?f=');
+    expect(built).toContain('href="/f/day?type=audio"');
+    expect(built).toContain('href="/a/own?f=talks&amp;type=audio"');
   });
 
-  it("marks the current filter and keeps it in folder and path links", async () => {
+  it("stays on every way out of the folder", async () => {
     use(files);
+    const out = await view("video");
+    const links = [...out.matchAll(/href="([^"]+)"/g)].map(([, to]) => to);
+    expect(links).toContain("/all?type=video");
+    expect(links).toContain("/v/clip?type=video");
+    expect(links.filter((to) => !to.endsWith("type=video"))).toEqual([]);
+  });
+
+  it("is not offered a second time above the folder", async () => {
+    use(files);
+    expect(await view()).not.toContain("?type=");
+  });
+
+  it("points to the whole archive where there is none of the type", async () => {
+    use([file("empty", ROOT, FOLDER)]);
     const out = await html(
-      FolderPage({
-        params: Promise.resolve({ id: "talks" }),
-        searchParams: Promise.resolve({ type: "photo" }),
-      }),
+      FolderPage({ params: Promise.resolve({ id: "empty" }), searchParams: Promise.resolve({ type: "photo" }) }),
     );
-    expect(out).toMatch(/aria-current="page"[^>]*href="\/f\/talks\?type=photo"/);
-    expect(out.match(/aria-current/g)).toHaveLength(1);
-    expect(out).toContain('href="/?type=photo"');
-    expect(out).toContain('href="/f/talks"');
     expect(out).toContain("Тук няма снимки.");
+    expect(out).toContain('href="/all?type=photo"');
+  });
+
+  it("leads from the start page to the type's own view", async () => {
+    const page = RootPage({ searchParams: Promise.resolve({ type: "photo" }) });
+    await expect(page).rejects.toMatchObject({ digest: expect.stringContaining("/all?type=photo") });
   });
 
   it("leaves everything as it was without a known type", async () => {
     for (const type of [undefined, "pdf", ["audio", "video"]]) {
       use(files, "two");
       const out = await view(type);
-      expect(out).toMatch(/aria-current="page"[^>]*href="\/"/);
       expect(out).toContain('href="/f/pictures"');
       expect(out).toContain("Още</a>");
       expect(world.later).toEqual([]);

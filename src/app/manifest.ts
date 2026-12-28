@@ -10,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "bg",
     start_url: "/",
     display: "standalone",
-    background_color: "#ffffff",
-    theme_color: "#ffffff",
+    background_color: "#121212",
+    theme_color: "#121212",
     icons: [192, 512].flatMap((size) =>
       (["any", "maskable"] as const).map((purpose) => ({
         src: `/${local ? "test" : "icon"}-${size}.png`,

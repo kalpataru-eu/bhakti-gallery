@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Montserrat } from "next/font/google";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const lettering = Montserrat({
@@ -16,8 +17,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="bg" className={lettering.variable}>
-      <body>{children}</body>
+    // The script below changes the element before React sees it.
+    <html lang="bg" className={lettering.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body>
+        {/* A developer's copy says so on every page, sign-in included. */}
+        {process.env.NODE_ENV === "development" && <div className="test-bar">ТЕСТ · пробно приложение</div>}
+        {children}
+      </body>
     </html>
   );
 }

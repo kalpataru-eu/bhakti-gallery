@@ -2,19 +2,19 @@ import { notFound } from "next/navigation";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { folderPath } from "@/components/FolderPath";
 import { getLibrary } from "@/lib/drive/client";
-import { driveViewUrl } from "@/lib/drive/types";
+import { driveViewUrl, parseType } from "@/lib/drive/types";
 import { requireMember } from "@/lib/member";
 
 // No loading.tsx above this page: a streamed response cannot answer 404.
 type Props = {
   params: Promise<{ id: string }>;
   /** `f` is the folder the listener came from; not to be trusted. */
-  searchParams: Promise<{ f?: string | string[] }>;
+  searchParams: Promise<{ f?: string | string[]; type?: string | string[] }>;
 };
 
 export default async function AudioPage({ params, searchParams }: Props) {
   await requireMember();
-  const [{ id }, { f }] = await Promise.all([params, searchParams]);
+  const [{ id }, { f, type }] = await Promise.all([params, searchParams]);
   const from = typeof f === "string" ? f : undefined;
   const library = getLibrary();
   const item = await library.getItem(id);
@@ -45,7 +45,7 @@ export default async function AudioPage({ params, searchParams }: Props) {
       start={Math.max(start, 0)}
     />
   );
-  const path = await folderPath(item.id);
+  const path = await folderPath(item.id, parseType(type));
   return path ? (
     <>
       {path}
