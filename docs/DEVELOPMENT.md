@@ -13,7 +13,8 @@ Live: https://albums.vaisnava.org. Repo: kalpataru-eu/bhakti-gallery. Works on m
 Needs real Google and Redis access. `RESEND_API_KEY` is optional outside production; without it
 an emailed link is written to `node_modules/.cache/signin-link.txt` instead. Copy `.env.example` to `.env.local`,
 fill it with values Victor shares privately, then `npm run dev` and open http://localhost:3000
-(already registered as a Google sign-in address). Your email must be on the permission sheet.
+(already registered as a Google sign-in address). Your email must be in the `members` table
+of your development database: `npm run db:migrate` makes it, and the first sign-in fills it from the old sheet.
 
 To try it on a phone in the same network, set `DEV_HOST` to your computer's address and port, such as
 `192.168.1.20:3000`. Sign in there with an emailed link, as Google knows only localhost. To install it as

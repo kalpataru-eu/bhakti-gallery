@@ -14,10 +14,15 @@ const empty = (builtAt: number): Catalog => ({
 /** Answers the module's three questions as the table would. */
 function table() {
   const row = { format: 0, builtAt: 0, body: null as Buffer | null, claimedUntil: 0 };
-  const state = { row, down: false, asked: 0 };
+  const state = { row, down: false, asked: 0, deleted: false };
   const query = (async (sql: string, v: unknown[]) => {
     state.asked++;
     if (state.down) throw new Error("down");
+    if (sql.startsWith("insert")) {
+      state.deleted = false;
+      return [];
+    }
+    if (state.deleted) return [];
     if (sql.startsWith("select")) {
       const newer = row.format === v[0] && row.body && row.builtAt > (v[1] as Date).getTime();
       return newer ? [{ body: row.body }] : [];
@@ -96,4 +101,25 @@ it("skips a list of another shape and rebuilds it", async () => {
   expect(await list.read()).toBeNull();
   await list.rebuild();
   expect(state.row.format).toBe(1);
+});
+
+it("builds the list again after its row was deleted", async () => {
+  const { state, query } = table();
+  state.deleted = true;
+  const list = createFileList(query, async (at) => empty(at));
+  await list.rebuild();
+  expect(await list.read()).not.toBeNull();
+});
+
+it("does not show a list that is days old", async () => {
+  const { state, query } = table();
+  const list = createFileList(query, async (at) => empty(at));
+  await list.rebuild();
+  state.down = true;
+  vi.advanceTimersByTime(71 * HOUR);
+  expect(await list.read()).not.toBeNull();
+  vi.advanceTimersByTime(2 * HOUR);
+  const old = await list.read();
+  expect(old).toBeNull();
+  expect(list.isStale(old)).toBe(true);
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { createAuthClient } from "better-auth/react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Profile } from "@/lib/member";
 import { Icon } from "./Icon";
@@ -19,7 +20,7 @@ function Face({ name, image }: { name: string; image?: string }) {
 }
 
 export function AccountMenu({ profile, version }: { profile: Profile; version: string }) {
-  const { name, email, image } = profile;
+  const { name, email, image, admin } = profile;
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -75,6 +76,12 @@ export function AccountMenu({ profile, version }: { profile: Profile; version: s
               {name !== email && <small>{email}</small>}
             </span>
           </div>
+          {admin && (
+            <Link href="/members" className="leave" onClick={() => setOpen(false)}>
+              <Icon name="people" />
+              Достъп
+            </Link>
+          )}
           <button type="button" className="leave" disabled={state === "busy"} onClick={leave}>
             <Icon name="exit" />
             Изход

@@ -2,8 +2,8 @@
 
 Live at https://albums.vaisnava.org (gallery.vaisnava.org redirects there; DNS: CNAMEs in Cloudflare, DNS only).
 
-Photos, videos and audio from the shared drive's Public folder, for the emails listed in the sheet
-"Bhakti Gallery — достъп" (shared drive, Admin folder, column A). Removal takes effect within 5 minutes.
+Photos, videos and audio from the shared drive's Public folder, for the people in the `members` table
+(`docs/METADATA.md`). Admins add and remove them on the site; removal takes effect within 5 minutes.
 
 - Local run: `op run --env-file=.env.op -- npm run dev` (Redis values come from Vercel's Upstash integration)
 - Tests: `npm test`; build: `npm run build`
