@@ -1,13 +1,18 @@
+/* Dark is the default; src/lib/theme.ts sets data-theme from the member's choice. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #121212;
+  --foreground: #ededed;
+  --accent: #ff8f7c;
+  --line: color-mix(in srgb, currentColor 18%, transparent);
+  --soft: color-mix(in srgb, currentColor 7%, transparent);
+  color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root[data-theme="light"] {
+  --background: #ffffff;
+  --foreground: #171717;
+  --accent: #b92e1c;
+  color-scheme: light;
 }
 
 html {
@@ -42,24 +47,6 @@ a {
   text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
-}
-
-:root {
-  --accent: #b92e1c;
-  --line: color-mix(in srgb, currentColor 18%, transparent);
-  --soft: color-mix(in srgb, currentColor 7%, transparent);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --accent: #ff8f7c;
-  }
-}
-
 .brand {
   display: flex;
   align-items: center;
@@ -88,6 +75,30 @@ a {
   font-weight: 500;
   line-height: 1.4;
   opacity: 0.75;
+}
+
+.test-bar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 5;
+  height: 1.75rem;
+  color: #ffffff;
+  background: #1557b0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.75rem;
+  text-align: center;
+}
+
+body:has(> .test-bar) {
+  padding-top: 1.75rem;
+}
+
+body:has(> .test-bar) .side {
+  top: 2.5rem;
+  max-height: calc(100dvh - 3.25rem);
 }
 
 /* Pages outside the gallery: sign-in, refusal, errors. */

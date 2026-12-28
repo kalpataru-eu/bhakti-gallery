@@ -255,6 +255,38 @@ body:has(.viewer[open]) {
   outline: 0;
 }
 
+.find input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.find .clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: stretch;
+  width: 3rem;
+  margin-right: -0.875rem;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.find input:placeholder-shown + .clear {
+  display: none;
+}
+
+.find[aria-busy="true"] .icon-search {
+  animation: wait 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes wait {
+  to {
+    opacity: 0.2;
+  }
+}
+
 .views {
   display: flex;
   gap: 0.25rem;
@@ -346,6 +378,54 @@ body:has(.viewer[open]) {
   opacity: 0.75;
 }
 
+/* A switch: the knob slides under the moon or the sun. */
+.theme {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  place-items: center;
+  width: 5.5rem;
+  height: 2.75rem;
+  margin: 0.875rem auto 0;
+  padding: 0.25rem;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  border: 0;
+  border-radius: 1.375rem;
+  cursor: pointer;
+}
+
+.theme::before {
+  position: absolute;
+  top: 0.25rem;
+  left: 0.25rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  content: "";
+  background: var(--accent);
+  border-radius: 50%;
+  transition: transform 0.18s;
+}
+
+.theme[aria-checked="true"]::before {
+  transform: translateX(2.75rem);
+}
+
+.theme .icon {
+  position: relative;
+}
+
+.theme[aria-checked="false"] .icon-moon,
+.theme[aria-checked="true"] .icon-sun {
+  color: var(--background);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme::before {
+    transition: none;
+  }
+}
+
 .leave {
   display: flex;
   align-items: center;
@@ -370,10 +450,6 @@ body:has(.viewer[open]) {
 .leave:disabled {
   cursor: wait;
   opacity: 0.6;
-}
-
-.who {
-  margin-bottom: 0.875rem;
 }
 
 .version {

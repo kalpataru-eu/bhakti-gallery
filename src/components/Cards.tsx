@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CatalogFile, CatalogFolder } from "@/lib/drive/catalog";
-import { driveViewUrl, fileTitle, thumbUrl } from "@/lib/drive/types";
+import { driveViewUrl, fileTitle, thumbUrl, withType, type MediaKind } from "@/lib/drive/types";
 import { Icon } from "./Icon";
 
 const COUNTED = ["photo", "video", "audio"] as const;
@@ -12,10 +12,10 @@ function Thumb({ id }: { id: string }) {
   return <img src={thumbUrl(id, 480)} alt="" loading="lazy" referrerPolicy="no-referrer" />;
 }
 
-type FolderProps = { href: string; name: string; known?: CatalogFolder };
+type FolderProps = { href: string; name: string; known?: CatalogFolder; type?: MediaKind };
 
-export function FolderCard({ href, name, known }: FolderProps) {
-  const counts = known ? COUNTED.filter((kind) => known.count[kind]) : [];
+export function FolderCard({ href, name, known, type }: FolderProps) {
+  const counts = known ? COUNTED.filter((kind) => known.count[kind] && (!type || kind === type)) : [];
   const onlyAudio = counts.length === 1 && counts[0] === "audio";
   return (
     <Link className="card-link folder" href={href}>
@@ -41,9 +41,11 @@ export function FolderCard({ href, name, known }: FolderProps) {
   );
 }
 
-export function VideoCard({ id, name, note }: { id: string; name: string; note?: string }) {
+type VideoProps = { id: string; name: string; note?: string; type?: MediaKind };
+
+export function VideoCard({ id, name, note, type }: VideoProps) {
   return (
-    <Link className="card-link film" href={`/v/${id}`}>
+    <Link className="card-link film" href={withType(`/v/${id}`, type)}>
       <span className="cover">
         <Thumb id={id} />
         <span className="play">
@@ -79,13 +81,13 @@ export function AudioCard({ file, note }: { file: CatalogFile; note: string }) {
   );
 }
 
-/** New photos lead to their folder. */
+/** An album: photos of one folder, and the way there. */
 export function PhotosCard({ file, name, count, note }: { file: CatalogFile; name: string; count: number; note: string }) {
   return (
     <Link className="card-link film" href={`/f/${file.folder}?type=photo`} prefetch={false}>
       <span className="cover">
         <Icon name="photo" />
-        <Thumb id={file.id} />
+        {!file.openInDrive && <Thumb id={file.id} />}
         <span className="badge">{count === 1 ? "1 снимка" : `${count} снимки`}</span>
       </span>
       <span className="name">{name}</span>

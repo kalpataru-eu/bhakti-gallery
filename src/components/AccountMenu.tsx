@@ -4,6 +4,7 @@ import { createAuthClient } from "better-auth/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Profile } from "@/lib/member";
+import { chooseTheme, currentTheme, type Theme } from "@/lib/theme";
 import { Icon } from "./Icon";
 
 const client = createAuthClient();
@@ -16,6 +17,29 @@ function Face({ name, image }: { name: string; image?: string }) {
       {/* eslint-disable-next-line @next/next/no-img-element -- no bytes through our server */}
       {image && <img src={image} alt="" referrerPolicy="no-referrer" onError={(event) => event.currentTarget.remove()} />}
     </span>
+  );
+}
+
+/** Only in the open menu, so it is never rendered on the server. */
+function ThemeSwitch() {
+  const [theme, setTheme] = useState<Theme>(currentTheme);
+  const light = theme === "light";
+  return (
+    <button
+      type="button"
+      role="switch"
+      className="theme"
+      aria-label="Светъл фон"
+      aria-checked={light}
+      onClick={() => {
+        const next = light ? "dark" : "light";
+        chooseTheme(next);
+        setTheme(next);
+      }}
+    >
+      <Icon name="moon" />
+      <Icon name="sun" />
+    </button>
   );
 }
 
@@ -76,6 +100,7 @@ export function AccountMenu({ profile, version }: { profile: Profile; version: s
               {name !== email && <small>{email}</small>}
             </span>
           </div>
+          <ThemeSwitch />
           {admin && (
             <Link href="/members" className="leave" onClick={() => setOpen(false)}>
               <Icon name="people" />

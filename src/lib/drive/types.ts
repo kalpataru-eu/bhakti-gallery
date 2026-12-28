@@ -7,6 +7,10 @@ export function parseType(value: unknown): MediaKind | undefined {
   return value === "photo" || value === "video" || value === "audio" ? value : undefined;
 }
 
+/** An address that keeps the chosen type. */
+export const withType = (path: string, type?: MediaKind) =>
+  type ? `${path}${path.includes("?") ? "&" : "?"}type=${type}` : path;
+
 /** Narrows a folder listing to one kind of file. It only hides, never grants. */
 export type TypeFilter = {
   kind: MediaKind;

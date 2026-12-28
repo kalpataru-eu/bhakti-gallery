@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCatalog } from "@/lib/catalog";
 import { bookOf, chaptersOf } from "@/lib/drive/books";
+import { withType, type MediaKind } from "@/lib/drive/types";
 
 type BookProps = { title: string; book: string; now?: string; song?: { id: string; name: string } };
 
@@ -28,7 +29,7 @@ export function BookPath({ title, book, now, song }: BookProps) {
 }
 
 /** The way back from a player to the folders its file is in, if known. */
-export async function folderPath(id: string) {
+export async function folderPath(id: string, type?: MediaKind) {
   const catalog = await getCatalog();
   const file = catalog?.files.find((entry) => entry.id === id);
   if (!catalog || !file) return null;
@@ -54,11 +55,11 @@ export async function folderPath(id: string) {
     <nav aria-label="Път">
       <ol className="crumbs">
         <li>
-          <Link href="/">Начало</Link>
+          <Link href={withType(type ? "/all" : "/", type)}>Начало</Link>
         </li>
         {path.map((folder) => (
           <li key={folder.id}>
-            <Link href={`/f/${folder.id}`}>{folder.name}</Link>
+            <Link href={withType(`/f/${folder.id}`, type)}>{folder.name}</Link>
           </li>
         ))}
       </ol>

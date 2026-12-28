@@ -11,11 +11,15 @@ The views read one list of every file name, kept in the database (`docs/METADATA
 Book covers are in the drive's `Admin/Covers`; `/api/cover/<name>` gives them to members only. A new one:
 put `<name>.jpg` there and add the name in `src/components/BookCover.tsx`.
 
+The site is dark unless a member picks light in the profile menu; the browser keeps the choice
+(`src/lib/theme.ts`), so it is per device.
+
 Two roles, admin and user, in the `members` table (`docs/METADATA.md`, "Members"). Admins have "Достъп" in the
 profile menu (`/members`): add, remove, change a role. The Google sheet "Bhakti Gallery — достъп" was read once,
 when the table was empty, and no longer decides anything.
 
-A developer's copy installs on a phone as a separate app with a blue icon (`src/app/manifest.ts`).
+A developer's copy installs on a phone as a separate app with a blue icon (`src/app/manifest.ts`) and shows a blue
+bar on top of every page (`src/app/layout.tsx`).
 
 ## Do first
 1. Try an iPhone: audio with a locked screen, video. On Android, Slavomir tried both.

@@ -26,7 +26,7 @@ export default async function FolderPage({ params, searchParams }: Props) {
   const path = `/f/${listing.folder.id}`;
   const catalog = await getCatalog();
   return (
-    <FolderShell catalog={catalog} current={listing.folder.id}>
+    <FolderShell catalog={catalog} current={listing.folder.id} type={filter?.kind}>
       <MediaGrid {...listing} path={path} page={token} filter={filter} catalog={catalog} />
     </FolderShell>
   );

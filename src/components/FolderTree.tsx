@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { withType, type MediaKind } from "@/lib/drive/types";
 import { Icon } from "./Icon";
 
 type Folder = { id: string; name: string; parent: string };
 
-export function FolderTree({ folders, current }: { folders: Folder[]; current: string }) {
+type Props = { folders: Folder[]; current: string; type?: MediaKind };
+
+export function FolderTree({ folders, current, type }: Props) {
   // On a phone the tree is folded away behind this button.
   const [shown, setShown] = useState(false);
   // What the member opened or closed; else the way to the current folder is open.
@@ -47,7 +50,7 @@ export function FolderTree({ folders, current }: { folders: Folder[]; current: s
                   <span className="gap" />
                 )}
                 <Link
-                  href={`/f/${id}`}
+                  href={withType(`/f/${id}`, type)}
                   prefetch={false}
                   aria-current={id === current ? "page" : undefined}
                   onClick={() => setShown(false)}

@@ -7,6 +7,7 @@ import {
   type Item,
   type MediaKind,
   type TypeFilter,
+  withType,
 } from "@/lib/drive/types";
 import type { Catalog } from "@/lib/drive/catalog";
 import { FolderCard, VideoCard } from "./Cards";
@@ -14,16 +15,10 @@ import { Icon } from "./Icon";
 import { PhotoViewer } from "./PhotoViewer";
 
 const HOME = "Начало";
-const FILTERS: [kind: MediaKind | undefined, label: string][] = [
-  [undefined, "Всички"],
-  ["photo", "Снимки"],
-  ["video", "Видео"],
-  ["audio", "Аудио"],
-];
 const NOTHING = {
-  photo: "Тук няма снимки.",
-  video: "Тук няма видео.",
-  audio: "Тук няма аудио.",
+  photo: ["Тук няма снимки.", "Всички снимки в архива"],
+  video: ["Тук няма видео.", "Всички видеа в архива"],
+  audio: ["Тук няма аудио.", "Всичко аудио в архива"],
 };
 
 type Folder = { id: string; name: string };
@@ -42,10 +37,9 @@ type Props = {
 
 // The root is "Public" on Drive; members know it as the start page.
 const title = ({ id, name }: Folder) => (id === ROOT_ID ? HOME : name);
-const withType = (path: string, type?: MediaKind) =>
-  type ? `${path}?type=${type}` : path;
+/** The start of a type is its own view, across the folders. */
 const href = (id: string, type?: MediaKind) =>
-  withType(id === ROOT_ID ? "/" : `/f/${id}`, type);
+  id === ROOT_ID ? withType(type ? "/all" : "/", type) : withType(`/f/${id}`, type);
 
 type RowProps = { item: Item; folderId: string; type?: MediaKind };
 
@@ -72,9 +66,7 @@ function Row({ item, folderId, type }: RowProps) {
   // A shortcut is listed under its target's id, so the audio queue needs
   // to be told which folder this is.
   const from = item.kind === "audio" ? `?f=${folderId}` : "";
-  const to =
-    item.kind === "folder" ? withType(`/f/${item.id}`, type) : `/${route}/${item.id}${from}`;
-  return <Link href={to}>{label}</Link>;
+  return <Link href={withType(`/${route}/${item.id}${from}`, type)}>{label}</Link>;
 }
 
 function Rows({ items, folderId, type }: Omit<RowProps, "item"> & { items: Item[] }) {
@@ -113,17 +105,6 @@ export function MediaGrid({ folder, crumbs, items, next, path, page, filter, cat
         </nav>
       )}
       <h1>{title(folder)}</h1>
-      <nav aria-label="Вид съдържание">
-        <ul className="filter">
-          {FILTERS.map(([kind, label]) => (
-            <li key={label}>
-              <Link href={withType(path, kind)} aria-current={kind === type ? "page" : undefined}>
-                {label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
       {filter && !filter.folders && (
         <p>Филтърът на папките още се подготвя — засега се виждат всички папки.</p>
       )}
@@ -133,7 +114,7 @@ export function MediaGrid({ folder, crumbs, items, next, path, page, filter, cat
         <ul className="cards">
           {folders.map(({ id, name }) => (
             <li key={id}>
-              <FolderCard href={withType(`/f/${id}`, type)} name={name} known={known.get(id)} />
+              <FolderCard href={withType(`/f/${id}`, type)} name={name} known={known.get(id)} type={type} />
             </li>
           ))}
         </ul>
@@ -142,7 +123,7 @@ export function MediaGrid({ folder, crumbs, items, next, path, page, filter, cat
         <ul className="cards">
           {videos.map(({ id, name }) => (
             <li key={id}>
-              <VideoCard id={id} name={name} />
+              <VideoCard id={id} name={name} type={type} />
             </li>
           ))}
         </ul>
@@ -154,16 +135,21 @@ export function MediaGrid({ folder, crumbs, items, next, path, page, filter, cat
           photos={photos.map(({ id, name }) => ({ id, name }))}
         />
       )}
-      <Rows items={files} folderId={folder.id} />
+      <Rows items={files} folderId={folder.id} type={type} />
       {/* A page can hold nothing to show and still not be the last one. */}
       {!items.length && (
         <p>
           {type
-            ? NOTHING[type]
+            ? NOTHING[type][0]
             : next
               ? "На тази страница няма какво да се покаже."
               : "Тук още няма файлове."}
         </p>
+      )}
+      {!items.length && type && (
+        <Link className="more" href={withType("/all", type)}>
+          {NOTHING[type][1]}
+        </Link>
       )}
       {next && (
         <Link className="more" href={`${path}?page=${encodeURIComponent(next)}`}>
