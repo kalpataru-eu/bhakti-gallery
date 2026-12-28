@@ -10,13 +10,13 @@ Drive's video player, audio player with play-next, type filter. Merges to `main`
 Folder tree, views by theme and year, search, audio as bhajans, lectures and books, a "newest" list on the
 home page, new header and sign-in page, profile menu with the version, installable on a phone.
 
-**Do not merge yet.** These views read a list of every file name (`src/lib/catalog.ts`), which exists in
-development only. On the live site `getCatalog()` returns null: the home page and folders still open, but
-Photos, Videos, Audio, search and books only say that the list is being prepared. Before merging:
-1. Keep the list in the Neon database. Needs the `bhakti-gallery.neon-dev` values from Victor.
-2. Decide where the book covers live. `public/covers/` is left out of this public repo on purpose; without
-   it the live site would ask for pictures that are not there.
-3. Try it signed in: audio with a locked screen, video on a phone, iPhone.
+The views read one list of every file name, kept in the database (`docs/METADATA.md`, "The file list").
+**Do not merge before** trying it signed in: audio with a locked screen, video on a phone, iPhone.
+
+The database variables are set on Vercel for production (Victor, 2026-12-28).
+After the merge the list is empty until someone opens the site; it is then built in about a minute.
+Book covers are in the drive's `Admin/Covers`; `/api/cover/<name>` gives them to members only. A new one:
+put `<name>.jpg` there and add the name in `src/components/BookCover.tsx`.
 
 ## Do first
 1. Confirm a merge of yours reaches the live site (GitHub shows the Vercel check on the commit).
@@ -30,7 +30,7 @@ Photos, Videos, Audio, search and books only say that the list is being prepared
 - Shortcut folders do not play as one list.
 
 ## Later (second project)
-A metadata catalogue with search and filters. The database is ready and empty: see `docs/METADATA.md`.
+A metadata catalogue with search and filters. The database holds only the file list so far: see `docs/METADATA.md`.
 Design it before building.
 
 ## What needs Victor

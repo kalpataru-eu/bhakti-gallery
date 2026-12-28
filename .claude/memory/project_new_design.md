@@ -13,4 +13,6 @@ Decisions (Slavomir):
 - Home starts with the newest uploads (`createdTime` in Drive, not the date in the name), folders below.
 - The header has no link to vaisnava.org. Sign-out and the version are in the profile menu.
 
-Open: see "In progress" in `docs/HANDOVER.md`. The list of files is development-only, so do not merge yet.
+The file list lives in Neon since 2026-12-28 (one gzipped row, `docs/METADATA.md`).
+
+Open: see "In progress" in `docs/HANDOVER.md`: signed-in trial on phones.

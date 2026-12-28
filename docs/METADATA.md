@@ -1,6 +1,6 @@
 # Metadata and the database
 
-Set up 2026-12-27. **No code uses the database yet.**
+Set up 2026-12-27. The site keeps its file list there; there is no metadata yet.
 
 ## Where things are stored
 | What | Where |
@@ -8,7 +8,8 @@ Set up 2026-12-27. **No code uses the database yet.**
 | Media files | the shared drive (never copied) |
 | Metadata (title, speaker, date, place, event, topic, language) | Postgres (Neon), keyed by Drive file or folder ID |
 | Thumbnails of photos and videos | Drive makes them; store nothing |
-| Album covers and icons | image files in the drive's Admin folder; store their IDs in the database |
+| Book covers | image files in the drive's `Admin/Covers`, found by name (`src/lib/drive/covers.ts`) |
+| Other covers and icons | image files in the drive's Admin folder; store their IDs in the database |
 | Sessions, sign-in links, caches | Upstash Redis (not for metadata) |
 
 Never put metadata exports or personal data in git: the repo is public.
@@ -23,6 +24,13 @@ The Drive file ID survives renaming and moving, so it is the only key. Never key
   to `.env.op`: `scripts/vercel-env-sync.sh` would overwrite them.
 
 Use `DATABASE_URL` (pooled) in the app and `DATABASE_URL_UNPOOLED` for schema changes.
+
+## The file list (built)
+`file_list` has one row: the names of everything under the Public folder, as gzipped JSON
+(`src/lib/file-list.ts`). It is a copy of Drive and safe to empty. A page opened when it is over an hour
+old rebuilds it after answering; one instance at a time, and after a failure it waits five minutes.
+Raise `FORMAT` there when the shape of `Catalog` changes. Without a database (preview builds) or with one
+that is down, the home page and folders still work.
 
 ## Changing tables (built)
 1. Add a file `db/migrations/0001_short_name.sql` (then `0002_…`), starting with the line `-- Up Migration`.
@@ -39,7 +47,8 @@ Use `DATABASE_URL` (pooled) in the app and `DATABASE_URL_UNPOOLED` for schema ch
 ## Next (not built)
 1. Design first: what people search and filter by, and who edits (a page on the site, or an import from a
    spreadsheet). Check ready-made catalogue tools before building.
-2. Add a query driver for the app (read the current docs for Neon's serverless driver; `pg` is installed).
+2. Queries go through `src/lib/db.ts`, which opens a connection for each: fine for the file list, too slow
+   for many small ones.
 3. The site must keep working when the database is empty or unreachable.
 
 A starting point, to be revised by the design:
