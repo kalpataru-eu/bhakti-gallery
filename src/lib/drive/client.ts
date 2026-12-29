@@ -96,6 +96,15 @@ export async function photoDetails(id: string, mimeType: string): Promise<PhotoD
   }
 }
 
+/** Seconds; null while Drive has not worked it out. Check that the id may be shown before calling. */
+export async function videoLength(id: string): Promise<number | null> {
+  const { data } = await googleClient().files.get(
+    { fileId: id, fields: "videoMediaMetadata(durationMillis)", supportsAllDrives: true },
+    OPTIONS,
+  );
+  return Math.round(Number(data.videoMediaMetadata?.durationMillis ?? 0) / 1000) || null;
+}
+
 export function googleDriveApi(): DriveApi {
   const client = googleClient();
 
@@ -150,7 +159,7 @@ export async function scanDrive(): Promise<ScanFile[]> {
         corpora: "allDrives",
         pageSize: 1000,
         pageToken,
-        fields: "nextPageToken,incompleteSearch,files(id,name,mimeType,createdTime,parents,shortcutDetails(targetId))",
+        fields: "nextPageToken,incompleteSearch,files(id,name,mimeType,createdTime,parents,shortcutDetails(targetId),imageMediaMetadata(time))",
         supportsAllDrives: true,
         includeItemsFromAllDrives: true,
       },

@@ -56,6 +56,22 @@ playlist audio. Only Drive ids are kept: names, and whether a file is still in t
 so what leaves Public is no longer shown. They belong to an address and are seen by all addresses of that person,
 and by nobody else, admins included. Removing the member removes them.
 
+## Favourites (built)
+A heart keeps a folder (`favorite_folders`), a single photo, video or recording (`favorite_files`) or an own album or playlist (`collections.favorite_at`) on
+the start page and on the third tab of `/mine` (`src/lib/favorites.ts`). Personal, like the albums. Without the
+database there are no hearts and the pages work as before.
+
+## Begun and not finished (built)
+`progress` says where a member left a video or a recording (`src/lib/progress.ts`, `/api/progress`): the strip
+"Продължи" on the start page. Audio is exact. Drive's player tells nothing, so for a video the time its page was in
+sight is counted; Drive gives the length and starts from `&t=`. From 95% on, or by the ✕, the row is deleted.
+Videos under 2 minutes and audio under 10 are left out.
+
+## Statistics (built)
+`visits` (who came, when, for how long) and `views` (how many times a file was opened on a day), both filled by
+`/api/pulse` and shown to admins on `/statistics` (`src/lib/statistics.ts`). A view does not say whose it was, and
+must not: members are told so on `/privacy`. "Most popular" for everyone can be read from `views`.
+
 ## Changing tables (built)
 1. Add a file `db/migrations/0001_short_name.sql` (then `0002_…`), starting with the line `-- Up Migration`.
 2. `npm run db:migrate` applies it to your development database (`.env.local`). Check it.

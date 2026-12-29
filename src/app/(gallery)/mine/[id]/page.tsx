@@ -6,8 +6,9 @@ import { PhotoViewer } from "@/components/PhotoViewer";
 import { FillButton } from "@/components/Picking";
 import { ViewSwitch } from "@/components/ViewSwitch";
 import { getCatalog } from "@/lib/catalog";
-import { createCollections, present } from "@/lib/collections";
+import { createCollections, mineHref, present } from "@/lib/collections";
 import { query } from "@/lib/db";
+import { begun, placesOf } from "@/lib/progress";
 import { requireMember } from "@/lib/member";
 import { Editor } from "./editor";
 
@@ -25,6 +26,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
   const { kind, name } = found;
   const playlist = kind === "playlist";
   const files = catalog ? present(kind, found.files, catalog) : [];
+  const left = playlist && files.length ? placesOf(await begun(query, email), found.files) : undefined;
   const editing = edit === "1";
   const photos = files.filter((file) => file.kind === "photo");
   const videos = files.filter((file) => file.kind === "video");
@@ -37,7 +39,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
         <nav aria-label="Път">
           <ol className="crumbs">
             <li>
-              <Link href="/mine">Моите</Link>
+              <Link href={mineHref(kind)}>{playlist ? "Моите плейлисти" : "Моите албуми"}</Link>
             </li>
           </ol>
         </nav>
@@ -59,7 +61,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
               : "Албумът е празен. Натиснете „Добави снимки и видеа“, минете през папките и отбележете каквото искате."}
           </p>
         ) : playlist ? (
-          files.length > 0 && <AudioPlayer key={id} tracks={short} start={0} title="Записи в плейлиста" />
+          files.length > 0 && <AudioPlayer key={id} tracks={short} start={0} left={left} title="Записи в плейлиста" />
         ) : (
           <>
             {videos.length > 0 && (

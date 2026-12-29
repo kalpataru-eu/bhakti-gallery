@@ -7,10 +7,14 @@ export const MAX_NAME = 100;
 export const MAX_FILES = 1000;
 
 export type CollectionKind = "album" | "playlist";
-export type Collection = { id: string; kind: CollectionKind; name: string; files: string[] };
+export type Collection = { id: string; kind: CollectionKind; name: string; files: string[]; favorite: boolean };
 
 export const parseKind = (value: unknown): CollectionKind | undefined =>
   value === "album" || value === "playlist" ? value : undefined;
+
+/** Where the member's own lists of a kind are. */
+export const mineHref = (tab?: CollectionKind | "favorite") =>
+  tab === "playlist" || tab === "favorite" ? `/mine?tab=${tab}` : "/mine";
 
 const isId = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 
@@ -29,9 +33,10 @@ export function present(kind: CollectionKind, ids: string[], catalog: Catalog): 
 }
 
 /** Whose they are: $1 is the address of who asks, and all addresses of a person share them. */
-const MINE = `collections.owner in (
+export const ownedBy = (table: string) => `${table}.owner in (
   select email from members where person = (select person from members where email = $1))`;
-const SELECT = `select id, kind, name, array(
+const MINE = ownedBy("collections");
+const SELECT = `select id, kind, name, favorite_at is not null as favorite, array(
     select file from collection_items where collection = collections.id order by position) as files
   from collections where ${MINE}`;
 
@@ -40,9 +45,9 @@ export function createCollections(query: Query) {
   const done = async (sql: string, values: unknown[]) => (await query(sql, values, TIMEOUT_MS)).length > 0;
 
   return {
-    /** Newest first. */
+    /** The favourite ones first, then the newest. */
     all: (by: string) =>
-      query<Collection>(`${SELECT} order by created_at desc`, [by.toLowerCase()], TIMEOUT_MS),
+      query<Collection>(`${SELECT} order by favorite_at desc nulls last, created_at desc`, [by.toLowerCase()], TIMEOUT_MS),
 
     async find(by: string, id: string): Promise<Collection | null> {
       if (!isId(id)) return null;
@@ -79,6 +84,13 @@ export function createCollections(query: Query) {
     rename: async (by: string, id: string, name: string) =>
       isId(id) &&
       done(`update collections set name = $3 where id = $2 and ${MINE} returning 1`, [by.toLowerCase(), id, name]),
+
+    favorite: async (by: string, id: string, on: boolean) =>
+      isId(id) &&
+      done(
+        `update collections set favorite_at = case when $3 then now() end where id = $2 and ${MINE} returning 1`,
+        [by.toLowerCase(), id, on],
+      ),
 
     remove: async (by: string, id: string) =>
       isId(id) && done(`delete from collections where id = $2 and ${MINE} returning 1`, [by.toLowerCase(), id]),

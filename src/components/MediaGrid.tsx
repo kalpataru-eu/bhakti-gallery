@@ -11,6 +11,8 @@ import {
 } from "@/lib/drive/types";
 import type { Catalog } from "@/lib/drive/catalog";
 import { FolderCard, VideoCard } from "./Cards";
+import { FileHeart } from "./FileHeart";
+import { Heart } from "./Heart";
 import { Icon } from "./Icon";
 import { PhotoViewer } from "./PhotoViewer";
 import { PickAll, PickButton } from "./Picking";
@@ -33,6 +35,8 @@ type Props = {
   page?: string;
   filter?: TypeFilter;
   catalog?: Catalog | null;
+  /** The folders with a heart; without it there are no hearts. */
+  favorites?: string[] | null;
   /** Shown above the folders. */
   lead?: ReactNode;
   /** Shown under the title. */
@@ -73,6 +77,7 @@ function Row({ item, folderId, type }: RowProps) {
   return (
     <>
       <Link href={withType(`/${route}/${item.id}${from}`, type)}>{label}</Link>
+      {item.kind === "audio" && <FileHeart id={item.id} name={fileTitle(item.name)} />}
       {item.kind === "audio" && <PickButton kind="playlist" id={item.id} title={fileTitle(item.name)} />}
     </>
   );
@@ -91,7 +96,7 @@ function Rows({ items, folderId, type }: Omit<RowProps, "item"> & { items: Item[
   );
 }
 
-export function MediaGrid({ folder, crumbs, items, next, path, page, filter, catalog, lead, note }: Props) {
+export function MediaGrid({ folder, crumbs, items, next, path, page, filter, catalog, favorites, lead, note }: Props) {
   const type = filter?.kind;
   const pictures = type === "photo" || type === "video";
   const folders = items.filter((item) => item.kind === "folder");
@@ -117,6 +122,9 @@ export function MediaGrid({ folder, crumbs, items, next, path, page, filter, cat
       )}
       <div className="heading">
         <h1>{title(folder)}</h1>
+        {favorites && folder.id !== ROOT_ID && (
+          <Heart what="folder" id={folder.id} name={folder.name} on={favorites.includes(folder.id)} />
+        )}
         {(photos.length > 0 || videos.length > 0 || (pictures && folders.length > 0)) && <ViewSwitch />}
       </div>
       {note}
@@ -130,6 +138,7 @@ export function MediaGrid({ folder, crumbs, items, next, path, page, filter, cat
           {folders.map(({ id, name }) => (
             <li key={id}>
               <FolderCard href={withType(`/f/${id}`, type)} name={name} known={known.get(id)} type={type} />
+              {favorites && <Heart what="folder" id={id} name={name} on={favorites.includes(id)} />}
             </li>
           ))}
         </ul>

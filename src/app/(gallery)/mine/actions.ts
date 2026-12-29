@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCatalog } from "@/lib/catalog";
-import { createCollections, MAX_FILES, MAX_NAME, parseKind, present } from "@/lib/collections";
+import { createCollections, MAX_FILES, MAX_NAME, mineHref, parseKind, present } from "@/lib/collections";
 import { query } from "@/lib/db";
+import { createFavorites } from "@/lib/favorites";
 import { requireMember } from "@/lib/member";
 
 export type Reply = { message: string; failed?: boolean };
@@ -66,6 +67,24 @@ export async function addFiles(kind: string, files: string[], to: { id?: string;
   }
 }
 
+/** A heart put on a folder or a file of the archive or on their own album or playlist, or taken off; false if it was not written. */
+export async function favorite(what: string, id: string, on: boolean): Promise<boolean> {
+  const { email } = await requireMember();
+  try {
+    if (what === "collection") return await collections.favorite(email, String(id), on === true);
+    if (what !== "folder" && what !== "file") return false;
+    // One that left the archive can still be taken off.
+    const catalog = on === true ? await getCatalog() : null;
+    const known: { id: string }[] | undefined = what === "folder" ? catalog?.folders : catalog?.files;
+    if (on === true && !known?.some((one) => one.id === id)) return false;
+    await createFavorites(query).set(what, email, String(id), on === true);
+    return true;
+  } catch (error) {
+    failure(error);
+    return false;
+  }
+}
+
 export async function create(_: Reply, form: FormData): Promise<Reply> {
   const { email } = await requireMember();
   const kind = parseKind(form.get("kind"));
@@ -105,7 +124,7 @@ export async function change(_: Reply, form: FormData): Promise<Reply> {
   } catch (error) {
     return failure(error);
   }
-  if (remove) redirect("/mine");
+  if (remove) redirect(mineHref(parseKind(form.get("kind"))));
   revalidatePath(`/mine/${id}`);
   return { message: form.has("rename") ? "Записано." : "" };
 }

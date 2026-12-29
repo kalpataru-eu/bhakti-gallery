@@ -1,8 +1,11 @@
 import Link from "next/link";
 import type { CatalogFile, CatalogFolder } from "@/lib/drive/catalog";
 import { driveViewUrl, fileTitle, thumbUrl, withType, type MediaKind } from "@/lib/drive/types";
+import { labelOf } from "@/lib/drive/label";
+import { FileHeart } from "./FileHeart";
 import { Icon } from "./Icon";
 import { PickButton } from "./Picking";
+import { VideoSigns, VideoWhen } from "./VideoSigns";
 
 const COUNTED = ["photo", "video", "audio"] as const;
 const LABEL = { photo: "снимки", video: "видео", audio: "аудио" };
@@ -45,6 +48,7 @@ export function FolderCard({ href, name, known, type }: FolderProps) {
 type VideoProps = { id: string; name: string; note?: string; type?: MediaKind };
 
 export function VideoCard({ id, name, note, type }: VideoProps) {
+  const label = labelOf(name);
   return (
     <>
       <Link className="card-link film" href={withType(`/v/${id}`, type)}>
@@ -53,11 +57,13 @@ export function VideoCard({ id, name, note, type }: VideoProps) {
           <span className="play">
             <Icon name="play" />
           </span>
-          <span className="badge">Видео</span>
+          <VideoSigns {...label} />
         </span>
-        <span className="name">{fileTitle(name)}</span>
+        <span className="name">{label.title}</span>
+        <VideoWhen {...label} />
         {note && <span className="note">{note}</span>}
       </Link>
+      <FileHeart id={id} name={fileTitle(name)} />
       <PickButton kind="album" id={id} title={fileTitle(name)} />
     </>
   );
@@ -83,6 +89,7 @@ export function AudioCard({ file, note }: { file: CatalogFile; note: string }) {
       <Link className="card-link film" href={`/a/${file.id}?f=${file.folder}`} prefetch={false}>
         {card}
       </Link>
+      <FileHeart id={file.id} name={fileTitle(file.name)} />
       <PickButton kind="playlist" id={file.id} title={fileTitle(file.name)} />
     </>
   );

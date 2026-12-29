@@ -1,24 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { driveViewUrl, fileTitle } from "@/lib/drive/types";
 import { audioUrl, clock, createDeck } from "@/lib/player";
+import { isDone, isLong, sendProgress } from "@/lib/progress";
+import { markViewed } from "@/lib/viewed";
 import { AddButton } from "./AddTo";
+import { FileHeart } from "./FileHeart";
 import { Icon } from "./Icon";
 import { PickAll, PickButton, usePicking } from "./Picking";
 
 const SKIP_S = 15;
+const SAVE_EVERY_S = 30;
+const VIEWED_S = 15;
+/** Listened to so far before it counts as begun. */
+const BEGUN_S = 60;
+/** A few words back, to find the thread again. */
+const BACK_S = 5;
 const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
 type Props = {
   /** `note` says where it is from, when they are not of one folder. */
   tracks: { id: string; name: string; note?: string }[];
   start: number;
+  /** Where each was left the last time, in seconds. */
+  left?: Record<string, number>;
   /** Above the list. */
   title?: string;
 };
 
-export function AudioPlayer({ tracks, start, title: heading = "Записи в папката" }: Props) {
+export function AudioPlayer({ tracks, start, left, title: heading = "Записи в папката" }: Props) {
   const audio = useRef<HTMLAudioElement>(null);
   const deck = useRef<ReturnType<typeof createDeck>>(null);
   const [{ index, failed }, setNow] = useState({ index: start, failed: false });
@@ -34,6 +45,34 @@ export function AudioPlayer({ tracks, start, title: heading = "Записи в �
   const title = fileTitle(track.name);
   const first = index === 0;
   const last = index === tracks.length - 1;
+
+  // Kept up to date here, so that coming back to a track in the list continues it too.
+  const places = useRef(new Map(Object.entries(left ?? {})));
+  const saved = useRef(0);
+
+  /** Tells the server where the recording is; called often, sends seldom. */
+  const keep = useCallback((id: string, now: boolean) => {
+    const { current } = audio;
+    if (!current || !Number.isFinite(current.duration)) return;
+    const { currentTime, duration } = current;
+    if (!isLong("audio", duration) || currentTime < BEGUN_S) return;
+    if (Math.abs(currentTime - saved.current) < (now ? 1 : SAVE_EVERY_S)) return;
+    saved.current = currentTime;
+    if (isDone(currentTime, duration)) places.current.delete(id);
+    else places.current.set(id, currentTime);
+    void sendProgress(id, currentTime, duration);
+  }, []);
+
+  // The last place, as the page is put away or left.
+  useEffect(() => {
+    const onHide = () => keep(track.id, true);
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", onHide);
+    };
+  }, [keep, track.id]);
 
   const go = (to: number) => deck.current?.load(to, true);
 
@@ -70,6 +109,7 @@ export function AudioPlayer({ tracks, start, title: heading = "Записи в �
       tracks.map(({ id }) => id),
       audioUrl,
       (to, broken) => setNow({ index: to, failed: broken }),
+      (id) => Math.max(0, (places.current.get(id) ?? 0) - BACK_S),
     );
     deck.current.load(start, false);
   }, [tracks, start]);
@@ -119,9 +159,14 @@ export function AudioPlayer({ tracks, start, title: heading = "Записи в �
           onTimeUpdate={({ currentTarget }) => {
             deck.current?.progressed();
             setTime(currentTarget.currentTime);
+            keep(track.id, false);
+            if (!currentTarget.paused && currentTarget.currentTime >= VIEWED_S) markViewed(track.id);
           }}
           onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
+          onPause={() => {
+            setPlaying(false);
+            keep(track.id, true);
+          }}
           onWaiting={() => setWaiting(true)}
           onPlaying={() => setWaiting(false)}
           onEnded={() => deck.current?.ended()}
@@ -205,7 +250,10 @@ export function AudioPlayer({ tracks, start, title: heading = "Записи в �
             />
           </label>
         </div>
-        {!picking && <AddButton kind="playlist" files={[track.id]} />}
+        <div className="keep">
+          <FileHeart id={track.id} name={title} />
+          {!picking && <AddButton kind="playlist" files={[track.id]} />}
+        </div>
       </section>
       <section className="queue">
         <div className="heading">
@@ -231,6 +279,7 @@ export function AudioPlayer({ tracks, start, title: heading = "Записи в �
                   {note && <small>{note}</small>}
                 </span>
               </button>
+              <FileHeart id={id} name={fileTitle(name)} />
               <PickButton kind="playlist" id={id} title={fileTitle(name)} />
             </li>
           ))}

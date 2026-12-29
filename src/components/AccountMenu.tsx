@@ -107,6 +107,12 @@ export function AccountMenu({ profile, version }: { profile: Profile; version: s
               Достъп
             </Link>
           )}
+          {admin && (
+            <Link href="/statistics" className="leave" onClick={() => setOpen(false)}>
+              <Icon name="chart" />
+              Статистика
+            </Link>
+          )}
           <button type="button" className="leave" disabled={state === "busy"} onClick={leave}>
             <Icon name="exit" />
             Изход

@@ -66,6 +66,7 @@ export function Editor({ id, kind, name, files }: Props) {
       </form>
       <form action={action} className="change-member">
         <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="kind" value={kind} />
         {asking ? (
           <>
             <span>Да изтрия ли {what}? Файловете остават в архива.</span>
