@@ -19,8 +19,8 @@ import { requireMember } from "@/lib/member";
 // The folder index is rebuilt after the response, within this limit.
 export const maxDuration = 300;
 
-// Two rows on a wide screen; a phone shows the first four.
-const NEWS = 8;
+// As many in each strip.
+const NEWS = 12;
 const BEGUN = 12;
 const LOVED = 20;
 
@@ -80,12 +80,11 @@ export default async function RootPage({ searchParams }: Props) {
     </section>
   );
   const latestCards = catalog && news.length > 0 && (
-    <section className="news">
-      <h2>Най-нови</h2>
-      <LatestCards catalog={catalog} entries={news} />
-      <Link className="more" href="/new">
-        Още нови
-      </Link>
+    <section className="loved">
+      <h2>
+        <Link href="/new">Най-нови ›</Link>
+      </h2>
+      <LatestCards catalog={catalog} entries={news} strip />
     </section>
   );
   const lead = (strip || latestCards || loved) && (
