@@ -227,7 +227,8 @@ body:has(.viewer[open]) {
 }
 
 .viewer .info a {
-  color: #ff8f7c;
+  color: var(--mark);
+  text-decoration: underline;
 }
 
 .place {
@@ -714,12 +715,12 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
   gap: 0.75rem;
   width: 100%;
   min-height: 2.875rem;
-  margin: 0.5rem 0 0;
+  margin: 0;
   padding: 0 0.75rem;
   font: inherit;
   font-weight: 600;
   color: inherit;
-  background: var(--soft);
+  background: none;
   border: 0;
   border-radius: 0.625rem;
   cursor: pointer;
@@ -727,6 +728,23 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
 
 .leave:hover {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.theme + .leave {
+  margin-top: 0.75rem;
+}
+
+/* The way out stands apart from the pages. */
+a.leave + button.leave {
+  position: relative;
+  margin-top: 1.0625rem;
+}
+
+a.leave + button.leave::before {
+  position: absolute;
+  inset: -0.5625rem 0 auto;
+  content: "";
+  border-top: 1px solid var(--line);
 }
 
 .leave:disabled {
@@ -1376,6 +1394,7 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
 
 .card-link:hover .name {
   color: var(--accent);
+  text-decoration: underline;
 }
 
 .title {
@@ -2287,7 +2306,7 @@ li > .heart {
 .done > span {
   display: block;
   height: 100%;
-  background: #ff8f7c;
+  background: var(--mark);
 }
 
 .sound,
@@ -2332,7 +2351,7 @@ li:has(> .bin) {
 
 .bin:hover .icon {
   color: #000;
-  background: #ff8f7c;
+  background: var(--mark);
 }
 
 .sure {
@@ -2603,7 +2622,7 @@ li:has(> .pick) {
 
 .pick[aria-pressed="true"]::after {
   content: "✓";
-  background: #ff8f7c;
+  background: var(--mark);
 }
 
 .pick:disabled,
@@ -2867,7 +2886,7 @@ body:has(> .picking) {
 .tracks .heart:hover .icon,
 .rows .heart[aria-pressed="true"] .icon,
 .tracks .heart[aria-pressed="true"] .icon {
-  color: var(--accent);
+  color: var(--heart);
   opacity: 1;
 }
 

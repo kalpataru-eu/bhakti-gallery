@@ -2,7 +2,11 @@
 :root {
   --background: #121212;
   --foreground: #ededed;
-  --accent: #ff8f7c;
+  --accent: #f4f1ee;
+  /* Over a picture. */
+  --mark: #f4f1ee;
+  /* A heart alone keeps its colour. */
+  --heart: #ff8f7c;
   --line: color-mix(in srgb, currentColor 18%, transparent);
   --soft: color-mix(in srgb, currentColor 7%, transparent);
   color-scheme: dark;
@@ -12,6 +16,8 @@
   --background: #ffffff;
   --foreground: #171717;
   --accent: #b92e1c;
+  --mark: #ff8f7c;
+  --heart: #b92e1c;
   color-scheme: light;
 }
 
