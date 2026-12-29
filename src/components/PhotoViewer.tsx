@@ -9,6 +9,7 @@ import { FileHeart } from "./FileHeart";
 import { Icon } from "./Icon";
 import { PhotoInfo } from "./PhotoInfo";
 import { PickAll, PickDay, setPicking, usePicking } from "./Picking";
+import { ZoomPhoto } from "./ZoomPhoto";
 
 const SWIPE_PX = 50;
 /** A finger held so long on a photo chooses it. */
@@ -19,6 +20,9 @@ export function swipeStep(dx: number, dy: number): -1 | 0 | 1 {
   if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) <= Math.abs(dy)) return 0;
   return dx < 0 ? 1 : -1;
 }
+
+/** Wider than any photo: Google then gives it as it was taken. */
+const WHOLE_PX = 8000;
 
 const RETRIES = 3;
 
@@ -80,9 +84,9 @@ export function PhotoViewer({ photos, sections }: Props) {
     if (event.key === "ArrowRight") move(1);
   }
 
-  function onTouchStart({ touches }: TouchEvent) {
+  function onTouchStart({ touches, currentTarget }: TouchEvent) {
     // Two fingers, or a drag on a zoomed picture, are not a swipe.
-    const zoomed = (window.visualViewport?.scale ?? 1) > 1;
+    const zoomed = (window.visualViewport?.scale ?? 1) > 1 || !!currentTarget.querySelector("[data-zoomed]");
     touch.current =
       touches.length === 1 && !zoomed
         ? { x: touches[0].clientX, y: touches[0].clientY }
@@ -189,6 +193,8 @@ export function PhotoViewer({ photos, sections }: Props) {
         onTouchEnd={onTouchEnd}
       >
         <div className="stage">
+          {/* First, so that the buttons are over it. Keyed, so the last picture does not linger while the next loads. */}
+          {photo && <ZoomPhoto key={photo.id} src={thumbUrl(photo.id, 2048)} full={thumbUrl(photo.id, WHOLE_PX)} alt={photo.name} onDone={() => setReady(photo.id)} />}
           {photo && <FileHeart key={`heart ${photo.id}`} id={photo.id} name={fileTitle(photo.name)} />}
           {photo && (
             <button type="button" className="add" aria-label="Добави в албум" title="Добави в албум" onClick={() => setAdding(photo.id)}>
@@ -208,18 +214,6 @@ export function PhotoViewer({ photos, sections }: Props) {
           <button type="button" className="close" aria-label="Затвори" onClick={() => dialog.current?.close()}>
             ✕
           </button>
-          {photo && (
-            // Keyed, so the last picture does not linger while the next loads.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={photo.id}
-              src={thumbUrl(photo.id, 2048)}
-              alt={photo.name}
-              referrerPolicy="no-referrer"
-              onLoad={() => setReady(photo.id)}
-              onError={() => setReady(photo.id)}
-            />
-          )}
           {photo && ready !== photo.id && <span className="ring" role="status" aria-label="Зарежда" />}
           {/* aria-disabled, not disabled: a disabled button drops the focus. */}
           <button type="button" className="prev" aria-label="Предишна снимка" aria-disabled={index === 0} onClick={() => move(-1)}>
