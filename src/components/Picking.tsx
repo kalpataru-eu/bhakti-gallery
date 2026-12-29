@@ -93,7 +93,8 @@ export function PickAll({ kind, files, what }: { kind: CollectionKind; files: st
         className="soft-button"
         onClick={() => setPicking(picking ? toggledAll(picking, files) : { kind, have: [], files: [] })}
       >
-        {!picking ? `Избери ${what}` : allPicked(picking, files) ? `Махни избраните ${what}` : `Избери всички ${what} тук`}
+        {!picking && <Icon name="plus" />}
+        {!picking ? `Направи си ${kind === "album" ? "албум" : "плейлист"}` : allPicked(picking, files) ? `Махни избраните ${what}` : `Избери всички ${what} тук`}
       </button>
     </div>
   );

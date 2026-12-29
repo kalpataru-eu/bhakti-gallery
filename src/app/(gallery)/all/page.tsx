@@ -174,7 +174,7 @@ export default async function AllPage({ searchParams }: Props) {
             href={href({ by: by || undefined, page: undefined, year: by || !year ? undefined : String(year) })}
             aria-current={byYear === (by === "year") ? "page" : undefined}
           >
-            {by ? "По години" : "По папки"}
+            {by ? "Всички снимки" : "Папки"}
           </Link>
         </li>
       ))}
