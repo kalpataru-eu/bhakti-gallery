@@ -1,42 +1,54 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { CHOICES, type ViewChoice, type ViewName } from "@/lib/view";
+import { changeView, CHOICES, setUsualView, usualView, type ViewChoice, type ViewName } from "@/lib/view";
 import { Icon } from "./Icon";
 
 const CHANGED = "viewchange";
 
-function subscribe(changed: () => void) {
+export function onViewChange(changed: () => void) {
   window.addEventListener(CHANGED, changed);
   return () => window.removeEventListener(CHANGED, changed);
 }
 
+/** Tells every switch on the page, so that all show the same. */
+export const viewChanged = () => window.dispatchEvent(new Event(CHANGED));
+
+/** What is shown now, and a change of it. */
 function useView<N extends ViewName>(name: N): [ViewChoice<N>, (choice: ViewChoice<N>) => void] {
   const usual = CHOICES[name][0] as ViewChoice<N>;
   const now = useSyncExternalStore(
-    subscribe,
+    onViewChange,
     () => (document.documentElement.dataset[name] as ViewChoice<N> | undefined) ?? usual,
     () => usual,
   );
   return [
     now,
     (choice) => {
-      document.documentElement.dataset[name] = choice;
-      try {
-        localStorage.setItem(name, choice);
-      } catch {
-        // Storage is switched off: the choice lasts until the page is reloaded.
-      }
-      window.dispatchEvent(new Event(CHANGED));
+      // The folders have one button only, so it is remembered.
+      (name === "folders" ? setUsualView : changeView)(name, choice);
+      viewChanged();
     },
   ];
 }
 
-const SHAPES = [
+/** What the settings say, whatever is shown now. */
+export function useUsualView<N extends ViewName>(name: N): [ViewChoice<N>, (choice: ViewChoice<N>) => void] {
+  const usual = useSyncExternalStore(onViewChange, () => usualView(name), () => CHOICES[name][0] as ViewChoice<N>);
+  return [
+    usual,
+    (choice) => {
+      setUsualView(name, choice);
+      viewChanged();
+    },
+  ];
+}
+
+export const SHAPES = [
   ["grid", "Мрежа"],
   ["list", "Списък"],
 ] as const;
-const SIZES = [
+export const SIZES = [
   ["small", "Малки"],
   ["medium", "Средни"],
   ["large", "Големи"],

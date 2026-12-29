@@ -661,52 +661,14 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
   opacity: 0.75;
 }
 
-/* A switch: the knob slides under the moon or the sun. */
 .theme {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  place-items: center;
-  width: 5.5rem;
-  height: 2.75rem;
-  margin: 0.875rem auto 0;
-  padding: 0.25rem;
-  color: inherit;
-  background: color-mix(in srgb, currentColor 14%, transparent);
-  border: 0;
-  border-radius: 1.375rem;
-  cursor: pointer;
-}
-
-.theme::before {
-  position: absolute;
-  top: 0.25rem;
-  left: 0.25rem;
-  width: 2.25rem;
-  height: 2.25rem;
-  content: "";
-  background: var(--accent);
-  border-radius: 50%;
-  transition: transform 0.18s;
-}
-
-.theme[aria-checked="true"]::before {
-  transform: translateX(2.75rem);
-}
-
-.theme .icon {
-  position: relative;
-}
-
-.theme[aria-checked="false"] .icon-moon,
-.theme[aria-checked="true"] .icon-sun {
-  color: var(--background);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .theme::before {
-    transition: none;
-  }
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.875rem;
+  margin-top: 0.5rem;
+  padding: 0 0.75rem;
+  font-weight: 600;
 }
 
 .leave {
@@ -728,10 +690,6 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
 
 .leave:hover {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
-}
-
-.theme + .leave {
-  margin-top: 0.75rem;
 }
 
 /* The way out stands apart from the pages. */
@@ -1103,6 +1061,47 @@ a.leave + button.leave::before {
 .view .icon {
   width: 1.125rem;
   height: 1.125rem;
+}
+
+/* With words, on the settings page: large enough for a finger. */
+.view.labelled button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: auto;
+  height: 2.5rem;
+  padding: 0 0.875rem;
+  font: inherit;
+  font-size: 0.9375rem;
+}
+
+.settings-note {
+  opacity: 0.75;
+}
+
+.settings {
+  max-width: 40rem;
+  list-style: none;
+}
+
+.settings li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.875rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings li > span {
+  font-weight: 600;
+}
+
+.settings small {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 400;
+  opacity: 0.75;
 }
 
 .square {
@@ -2067,7 +2066,8 @@ a.leave + button.leave::before {
     gap: 1rem 0.75rem;
   }
 
-  .side-hide {
+  .side-hide,
+  .settings .wide-only {
     display: none;
   }
 

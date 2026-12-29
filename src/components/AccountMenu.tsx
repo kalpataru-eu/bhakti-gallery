@@ -4,42 +4,21 @@ import { createAuthClient } from "better-auth/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Profile } from "@/lib/member";
-import { chooseTheme, currentTheme, type Theme } from "@/lib/theme";
 import { Icon } from "./Icon";
+import { ThemeSwitch } from "./Settings";
 
 const client = createAuthClient();
 
-/** Google's picture over the first letter, which shows if there is none or it fails. */
+/** Google's picture; without one, the photo from the list of people; without that, the first letter. */
 function Face({ name, image }: { name: string; image?: string }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const src = [image, "/api/me/photo"].find((one) => one && !failed.includes(one));
   return (
     <span className="face" aria-hidden="true">
       {name.slice(0, 1).toLocaleUpperCase("bg")}
-      {/* eslint-disable-next-line @next/next/no-img-element -- no bytes through our server */}
-      {image && <img src={image} alt="" referrerPolicy="no-referrer" onError={(event) => event.currentTarget.remove()} />}
+      {/* eslint-disable-next-line @next/next/no-img-element -- Google's own bytes, or a small photo that needs the session */}
+      {src && <img key={src} src={src} alt="" referrerPolicy="no-referrer" onError={() => setFailed([...failed, src])} />}
     </span>
-  );
-}
-
-/** Only in the open menu, so it is never rendered on the server. */
-function ThemeSwitch() {
-  const [theme, setTheme] = useState<Theme>(currentTheme);
-  const light = theme === "light";
-  return (
-    <button
-      type="button"
-      role="switch"
-      className="theme"
-      aria-label="Светъл фон"
-      aria-checked={light}
-      onClick={() => {
-        const next = light ? "dark" : "light";
-        chooseTheme(next);
-        setTheme(next);
-      }}
-    >
-      <Icon name="moon" />
-      <Icon name="sun" />
-    </button>
   );
 }
 
@@ -100,7 +79,15 @@ export function AccountMenu({ profile, version }: { profile: Profile; version: s
               {name !== email && <small>{email}</small>}
             </span>
           </div>
-          <ThemeSwitch />
+          <div className="theme">
+            <Icon name="contrast" />
+            Фон
+            <ThemeSwitch />
+          </div>
+          <Link href="/settings" className="leave" onClick={() => setOpen(false)}>
+            <Icon name="settings" />
+            Настройки
+          </Link>
           {admin && (
             <Link href="/members" className="leave" onClick={() => setOpen(false)}>
               <Icon name="people" />

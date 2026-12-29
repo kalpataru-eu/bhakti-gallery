@@ -198,6 +198,7 @@ export const addMember = (by: string, email: string) => changed(members.add(by, 
 export const renameMember = members.rename;
 export const setMemberPhoto = members.setPhoto;
 export const memberPhoto = members.photo;
+export const ownPhoto = members.photoOf;
 export const fillMembers = async (by: string) => members.fillFrom(by, await fetchStudents());
 export const joinMembers = members.join;
 export const splitMember = members.split;
