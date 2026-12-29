@@ -2,6 +2,7 @@ import { genresOf, type Genre } from "./genre";
 import { FOLDER, kindOf, OPEN_IN_DRIVE } from "./library";
 import { folderKinds, type FolderKinds, type ScanFile } from "./type-index";
 import { fileTitle, type MediaKind } from "./types";
+import { createVocabulary, plain, splitWords } from "./words";
 
 export type NamedFile = ScanFile & { name: string; createdTime?: string | null };
 
@@ -146,26 +147,42 @@ function genres(catalog: Catalog): Map<string, Genre[]> {
   return known;
 }
 
-const plain = (text: string) => text.normalize("NFC").toLocaleLowerCase("bg");
+// Worked out once for each list of names, as the groups are.
+const vocabularies = new WeakMap<Catalog, ReturnType<typeof createVocabulary>>();
 
-/** Every word must be in the file's name or in the name of a folder above it. */
+function vocabulary(catalog: Catalog) {
+  let known = vocabularies.get(catalog);
+  if (!known) {
+    known = createVocabulary([...catalog.folders, ...catalog.files].map(({ name }) => name));
+    vocabularies.set(catalog, known);
+  }
+  return known;
+}
+
+/** Every word, in any of its forms, must be in the file's name or in the name of a folder above it. */
 export function search(catalog: Catalog, { words, kind, theme, year, genre }: Query) {
   const groups = genres(catalog);
-  const wanted = plain(words).split(/\s+/).filter(Boolean);
+  const typed = splitWords(words);
+  const wanted = typed.length ? typed.map(vocabulary(catalog)) : [];
   const byId = new Map(catalog.folders.map((folder) => [folder.id, folder]));
-  const paths = new Map<string, string>();
-  const pathOf = (id: string): string => {
+  // For each folder, which of the words are in its name or above it.
+  const above = new Map<string, boolean[]>();
+  const heldBy = (id: string): boolean[] => {
     const folder = byId.get(id);
-    if (!folder) return "";
-    let path = paths.get(id);
-    if (path === undefined) {
-      path = `${pathOf(folder.parent)} ${plain(folder.name)}`;
-      paths.set(id, path);
+    if (!folder) return wanted.map(() => false);
+    let held = above.get(id);
+    if (!held) {
+      const higher = heldBy(folder.parent);
+      held = wanted.map(({ matches }, i) => higher[i] || matches(folder.name));
+      above.set(id, held);
     }
-    return path;
+    return held;
   };
-  const matches = (text: string) => wanted.every((word) => text.includes(word));
-  const found = catalog.files.filter((file) => matches(`${plain(file.name)} ${pathOf(file.folder)}`));
+  const found = catalog.files.filter((file) => {
+    if (!wanted.length) return true;
+    const held = heldBy(file.folder);
+    return wanted.every(({ matches }, i) => held[i] || matches(file.name));
+  });
 
   // Each list of choices counts what choosing it would show.
   const kinds: Record<MediaKind, number> = { photo: 0, video: 0, audio: 0 };
@@ -192,11 +209,13 @@ export function search(catalog: Catalog, { words, kind, theme, year, genre }: Qu
   }
   return {
     files,
-    folders: wanted.length ? catalog.folders.filter((folder) => matches(plain(folder.name))) : [],
+    folders: wanted.length ? catalog.folders.filter((folder) => wanted.every(({ matches }) => matches(folder.name))) : [],
     kinds,
     themes,
     genres: genreCounts,
     years: [...years].sort(([a], [b]) => b - a),
+    /** Words that are nowhere, each with the one that was looked for in its place. */
+    instead: wanted.flatMap(({ instead }, i) => (instead ? [[typed[i], instead] as const] : [])),
   };
 }
 
