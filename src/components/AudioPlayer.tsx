@@ -25,11 +25,13 @@ type Props = {
   start: number;
   /** Where each was left the last time, in seconds. */
   left?: Record<string, number>;
+  /** Start at once: play was pressed on the way here. Opened by its address, the browser refuses. */
+  play?: boolean;
   /** Above the list. */
   title?: string;
 };
 
-export function AudioPlayer({ tracks, start, left, title: heading = "Записи в папката" }: Props) {
+export function AudioPlayer({ tracks, start, left, play = false, title: heading = "Записи в папката" }: Props) {
   const audio = useRef<HTMLAudioElement>(null);
   const deck = useRef<ReturnType<typeof createDeck>>(null);
   const [{ index, failed }, setNow] = useState({ index: start, failed: false });
@@ -111,8 +113,8 @@ export function AudioPlayer({ tracks, start, left, title: heading = "Запис�
       (to, broken) => setNow({ index: to, failed: broken }),
       (id) => Math.max(0, (places.current.get(id) ?? 0) - BACK_S),
     );
-    deck.current.load(start, false);
-  }, [tracks, start]);
+    deck.current.load(start, play);
+  }, [tracks, start, play]);
 
   // Title and previous/next on the lock screen.
   useEffect(() => {

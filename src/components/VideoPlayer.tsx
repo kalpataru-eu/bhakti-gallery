@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { clock } from "@/lib/player";
 import { sendProgress } from "@/lib/progress";
 import { markViewed } from "@/lib/viewed";
+import { Icon } from "./Icon";
 
 /** Watched so long before it counts as begun. */
 const BEGUN_S = 60;
@@ -15,9 +17,10 @@ const BACK_S = 15;
 
 /**
  * Drive's player. It does not say where it is, so the time the page is in
- * sight is counted instead: pauses and jumps are not seen.
+ * sight is counted instead: pauses and jumps are not seen. A locked phone stops
+ * it, and nothing here can change that: `sound` is where the talk is as audio.
  */
-export function VideoPlayer({ id, name, left }: { id: string; name: string; left: number }) {
+export function VideoPlayer({ id, name, left, sound }: { id: string; name: string; left: number; sound?: string }) {
   const [from, setFrom] = useState(Math.max(0, left - BACK_S));
 
   useEffect(() => {
@@ -75,6 +78,15 @@ export function VideoPlayer({ id, name, left }: { id: string; name: string; left
           >
             Отначало
           </button>
+        </p>
+      )}
+      {sound && (
+        <p className="sound">
+          <Link className="soft-button" href={sound} prefetch={false}>
+            <Icon name="audio" />
+            Слушай само звука
+          </Link>
+          Продължава и при заключен екран.
         </p>
       )}
     </div>

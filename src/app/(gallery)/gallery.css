@@ -444,6 +444,28 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
   }
 }
 
+/*
+ * On a touch screen Drive darkens a frame wider than tall, cuts its buttons off
+ * and stays dark until touched. In a frame a little taller than wide it does
+ * neither. Under some 600px across it lays its buttons over the picture, so it is
+ * always drawn 640px wide and shrunk: then they stand in one row below it.
+ */
+@media (max-width: 30rem) and (orientation: portrait) {
+  .video {
+    container-type: inline-size;
+    aspect-ratio: 20 / 21;
+    overflow: hidden;
+  }
+
+  .video iframe {
+    width: 640px;
+    height: 672px;
+    /* The frame's width over 640px, as a plain number. */
+    transform: scale(tan(atan2(100cqw, 640px)));
+    transform-origin: 0 0;
+  }
+}
+
 .gallery .video-title {
   font-size: 1.25rem;
 }
@@ -1778,6 +1800,11 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
   background: var(--accent);
 }
 
+/* Else the rule for every button takes its colour away. */
+.buttons .main:hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--foreground));
+}
+
 .buttons .main .icon {
   width: 2.25rem;
   height: 2.25rem;
@@ -2210,7 +2237,7 @@ li > .heart {
   width: 2rem;
   height: 2rem;
   padding: 0.4375rem;
-  background: rgb(0 0 0 / 55%);
+  background: rgb(0 0 0 / 70%);
   border-radius: 50%;
 }
 
@@ -2263,6 +2290,7 @@ li > .heart {
   background: #ff8f7c;
 }
 
+.sound,
 .resumed {
   display: flex;
   flex-wrap: wrap;
@@ -2738,7 +2766,7 @@ body:has(> .picking) {
   opacity: 1;
 }
 
-/* All photos by year and month. */
+/* All photos by year and day. */
 .timeline {
   display: flex;
   flex-direction: column;
@@ -2832,9 +2860,11 @@ body:has(> .picking) {
 .rows .heart .icon,
 .tracks .heart .icon {
   background: none;
-  opacity: 0.55;
+  opacity: 0.75;
 }
 
+.rows .heart:hover .icon,
+.tracks .heart:hover .icon,
 .rows .heart[aria-pressed="true"] .icon,
 .tracks .heart[aria-pressed="true"] .icon {
   color: var(--accent);

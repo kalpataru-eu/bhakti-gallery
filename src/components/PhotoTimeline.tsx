@@ -4,9 +4,19 @@ import { MONTHS } from "@/lib/photo-info";
 import { PhotoViewer, type PhotoSection } from "./PhotoViewer";
 
 const NO_YEAR = "Без дата";
+const WEEKDAYS = ["Неделя", "Понеделник", "Вторник", "Сряда", "Четвъртък", "Петък", "Събота"];
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 
-/** Every photo in one long page, by the year and month it was taken. */
+/** "Петък, 1 май"; for photos of no known day only the month. */
+function titleOf(day: string | undefined, month: number | undefined, others: boolean): string | undefined {
+  if (day) {
+    const date = new Date(`${day}T00:00:00Z`);
+    return `${WEEKDAYS[date.getUTCDay()]}, ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
+  }
+  return month ? `${capital(MONTHS[month - 1])}${others ? ", без записан ден" : ""}` : undefined;
+}
+
+/** Every photo in one long page, by the day it was taken. */
 export function PhotoTimeline({ catalog, photos }: { catalog: Catalog; photos: CatalogFile[] }) {
   const years = timeline(
     catalog,
@@ -14,17 +24,19 @@ export function PhotoTimeline({ catalog, photos }: { catalog: Catalog; photos: C
   );
   if (!years.length) return <p>Няма намерени снимки.</p>;
   const sections: PhotoSection[] = years.flatMap(({ year, months }) =>
-    months.map(({ month, photos }, i) => ({
-      key: `${year} ${month}`,
-      year: i ? undefined : { id: `y${year ?? 0}`, label: year ? String(year) : NO_YEAR },
-      title: month ? capital(MONTHS[month - 1]) : year && months.length > 1 ? "Без месец" : undefined,
-      count: photos.length,
-    })),
+    months
+      .flatMap(({ month, days }) => days.map(({ day, photos }) => ({ key: day ?? `${year} ${month}`, title: titleOf(day, month, days.length > 1), count: photos.length })))
+      .map((section, i) => ({
+        ...section,
+        title: section.title ?? (i ? "Без месец" : undefined),
+        year: i ? undefined : { id: `y${year ?? 0}`, label: year ? String(year) : NO_YEAR },
+      })),
   );
+  const all = years.flatMap(({ months }) => months.flatMap(({ days }) => days.flatMap(({ photos }) => photos)));
   return (
     <>
       <PhotoViewer
-        photos={years.flatMap(({ months }) => months.flatMap(({ photos }) => photos.map(({ id, name }) => ({ id, name }))))}
+        photos={all.map(({ id, name }) => ({ id, name }))}
         sections={sections}
       />
       {years.length > 1 && (
