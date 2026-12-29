@@ -437,6 +437,13 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
   color-scheme: light;
 }
 
+/* Drive's buttons stand under one another in a narrow frame and need the height. */
+@media (max-width: 44rem) and (orientation: portrait) {
+  .video {
+    min-height: 19rem;
+  }
+}
+
 .gallery .video-title {
   font-size: 1.25rem;
 }
