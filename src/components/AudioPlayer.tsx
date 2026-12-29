@@ -5,6 +5,7 @@ import { driveViewUrl, fileTitle } from "@/lib/drive/types";
 import { audioUrl, clock, createDeck } from "@/lib/player";
 import { AddButton } from "./AddTo";
 import { Icon } from "./Icon";
+import { PickAll, PickButton, usePicking } from "./Picking";
 
 const SKIP_S = 15;
 const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -28,6 +29,7 @@ export function AudioPlayer({ tracks, start, title: heading = "Записи в �
   const [speed, setSpeed] = useState(1);
   const [volume, setVolume] = useState(1);
   const list = useRef<HTMLOListElement>(null);
+  const picking = usePicking("playlist");
   const track = tracks[index];
   const title = fileTitle(track.name);
   const first = index === 0;
@@ -203,12 +205,14 @@ export function AudioPlayer({ tracks, start, title: heading = "Записи в �
             />
           </label>
         </div>
-        <AddButton kind="playlist" files={[track.id]} />
+        {!picking && <AddButton kind="playlist" files={[track.id]} />}
       </section>
       <section className="queue">
         <div className="heading">
           <h2>{heading}</h2>
-          {tracks.length > 1 && (
+          {picking ? (
+            <PickAll kind="playlist" files={tracks.map(({ id }) => id)} what="записи" />
+          ) : tracks.length > 1 && (
             <AddButton kind="playlist" files={tracks.map(({ id }) => id)} label="Добави всички" />
           )}
         </div>
@@ -227,6 +231,7 @@ export function AudioPlayer({ tracks, start, title: heading = "Записи в �
                   {note && <small>{note}</small>}
                 </span>
               </button>
+              <PickButton kind="playlist" id={id} title={fileTitle(name)} />
             </li>
           ))}
         </ol>

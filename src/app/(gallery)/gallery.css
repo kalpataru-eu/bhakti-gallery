@@ -2071,17 +2071,6 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
   gap: 0.5rem;
 }
 
-/* Stays in sight while the photos are gone through. */
-.choose[data-on] {
-  position: sticky;
-  top: 0.5rem;
-  z-index: 2;
-  padding: 0.5rem 0.75rem;
-  background: var(--background);
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-}
-
 .photos button[aria-pressed] {
   position: relative;
 }
@@ -2239,4 +2228,112 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
   font-size: 0.875rem;
   font-weight: 400;
   opacity: 0.75;
+}
+
+/* Choosing files across the folders: a tick on each, and a bar that stays. */
+li:has(> .pick) {
+  position: relative;
+}
+
+.pick {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.pick::after {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #000;
+  content: "";
+  background: rgb(0 0 0 / 45%);
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.pick[aria-pressed="true"]::after {
+  content: "✓";
+  background: #ff8f7c;
+}
+
+.pick:disabled,
+.photos button[data-there] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.rows li:has(> .pick),
+.tracks li:has(> .pick) {
+  display: flex;
+  align-items: center;
+}
+
+.rows li:has(> .pick) > a,
+.tracks li:has(> .pick) > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.rows .pick,
+.tracks .pick {
+  position: static;
+  flex: none;
+  width: 3rem;
+  min-height: 3rem;
+  padding: 0;
+}
+
+.rows .pick::after,
+.tracks .pick::after {
+  border-color: var(--foreground);
+}
+
+.rows .pick:not([aria-pressed="true"])::after,
+.tracks .pick:not([aria-pressed="true"])::after {
+  background: none;
+}
+
+/* Fixed: nothing sticks inside body, which clips what is too wide. */
+body:has(> .picking) {
+  padding-bottom: 8rem;
+}
+
+.picking {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 8;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--background);
+  border-top: 2px solid var(--accent);
+}
+
+.picking > p:first-child {
+  display: flex;
+  flex: 1 1 7rem;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.picking strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { VideoCard } from "@/components/Cards";
 import { PhotoViewer } from "@/components/PhotoViewer";
+import { FillButton } from "@/components/Picking";
 import { ViewSwitch } from "@/components/ViewSwitch";
 import { getCatalog } from "@/lib/catalog";
 import { createCollections, present } from "@/lib/collections";
@@ -43,6 +44,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
         <div className="heading">
           <h1>{name}</h1>
           {!playlist && !editing && files.length > 0 && <ViewSwitch />}
+          {!editing && <FillButton kind={kind} id={id} name={name} have={found.files} />}
           <Link className="soft-button" href={editing ? `/mine/${id}` : `/mine/${id}?edit=1`}>
             {editing ? "Готово" : "Подреди и промени"}
           </Link>
@@ -53,8 +55,8 @@ export default async function CollectionPage({ params, searchParams }: Props) {
         ) : catalog && !files.length ? (
           <p>
             {playlist
-              ? "Плейлистът е празен. Пуснете запис от архива и натиснете „Добави в плейлист“."
-              : "Албумът е празен. Отворете папка със снимки и натиснете „Избери снимки“, или отворете видео и натиснете „Добави в албум“."}
+              ? "Плейлистът е празен. Натиснете „Добави записи“, минете през папките и отбележете каквото искате."
+              : "Албумът е празен. Натиснете „Добави снимки и видеа“, минете през папките и отбележете каквото искате."}
           </p>
         ) : playlist ? (
           files.length > 0 && <AudioPlayer key={id} tracks={short} start={0} title="Записи в плейлиста" />

@@ -3,6 +3,7 @@ import { AccountMenu } from "@/components/AccountMenu";
 import { Brand } from "@/components/Brand";
 import { InstallApp } from "@/components/InstallApp";
 import { LinkWait } from "@/components/LinkWait";
+import { PickingBar } from "@/components/Picking";
 import { TopNav } from "@/components/TopNav";
 import { currentProfile } from "@/lib/member";
 import "./gallery.css";
@@ -23,6 +24,7 @@ export default async function GalleryLayout({ children }: { children: React.Reac
       </header>
       {profile && <InstallApp closable />}
       <main className="gallery">{children}</main>
+      {profile && <PickingBar />}
     </>
   );
 }
