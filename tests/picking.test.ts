@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { allPicked, parsePicking, toggled, toggledAll, type Picking } from "@/lib/picking";
+import { allPicked, orNone, parsePicking, toggled, toggledAll, type Picking } from "@/lib/picking";
 
 const start: Picking = { kind: "album", to: { id: "x", name: "Мой" }, have: ["old"], files: [] };
 
@@ -27,4 +27,11 @@ test("only what is in order is read back", () => {
   for (const bad of [null, "", "{", "[]", '{"kind":"album"}', '{"kind":"x","have":[],"files":[]}', '{"kind":"album","have":[],"files":[1]}']) {
     expect(parsePicking(bad)).toBeNull();
   }
+});
+
+test("choosing ends with the last file let go, unless an album waits", () => {
+  const free: Picking = { kind: "album", have: [], files: ["a"] };
+  expect(orNone(free)).toBe(free);
+  expect(orNone(toggled(free, "a"))).toBeNull();
+  expect(orNone(start)).toBe(start);
 });

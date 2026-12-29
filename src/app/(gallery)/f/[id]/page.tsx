@@ -4,6 +4,7 @@ import { MediaGrid } from "@/components/MediaGrid";
 import { isAdmin } from "@/lib/auth";
 import { getCatalog } from "@/lib/catalog";
 import { query } from "@/lib/db";
+import { folderLooks } from "@/lib/folder-looks";
 import { favoriteFolders } from "@/lib/favorites";
 import { getLibrary } from "@/lib/drive/client";
 import { requireMember } from "@/lib/member";
@@ -42,12 +43,16 @@ export default async function FolderPage({ params, searchParams }: Props) {
   const listing = await getLibrary().listFolder(id, token, filter);
   if (!listing) notFound();
   const path = `/f/${listing.folder.id}`;
-  const [catalog, favorites] = await Promise.all([getCatalog(), favoriteFolders(query, email)]);
+  const [catalog, favorites, looks] = await Promise.all([
+    getCatalog(),
+    favoriteFolders(query, email),
+    folderLooks(query),
+  ]);
   const { id: folder } = listing.folder;
   const hasPhotos = catalog?.folders.some((one) => one.id === folder && one.count.photo > 0);
   const note = hasPhotos && (await placeForm(email, folder, listing.crumbs.map((crumb) => crumb.id)));
   return (
-    <FolderShell catalog={catalog} current={listing.folder.id} type={filter?.kind}>
+    <FolderShell catalog={catalog} current={listing.folder.id} type={filter?.kind} looks={looks}>
       <MediaGrid {...listing} path={path} page={token} filter={filter} catalog={catalog} favorites={favorites} note={note} />
     </FolderShell>
   );

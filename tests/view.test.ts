@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { changeView, setUsualView, usualView, VIEW_SCRIPT } from "@/lib/view";
+import { changeView, pinched, setUsualView, usualView, VIEW_SCRIPT } from "@/lib/view";
 
 const store = () => {
   const kept = new Map<string, string>();
@@ -42,6 +42,22 @@ it("shows a new usual at once, over what was changed for now", () => {
   changeView("size", "large");
   setUsualView("size", "small");
   expect(open()).toEqual({ size: "small" });
+});
+
+it("keeps the menu of folders folded, and unfolds it for now", () => {
+  setUsualView("folders", "hidden");
+  expect(open()).toEqual({ folders: "hidden" });
+  changeView("folders", "shown");
+  expect(open()).toEqual({});
+  expect(usualView("folders")).toBe("hidden");
+});
+
+it("takes the next size when two fingers go apart or together", () => {
+  expect(pinched("medium", 1.5)).toBe("large");
+  expect(pinched("medium", 0.6)).toBe("small");
+  expect(pinched("medium", 1.1)).toBe("medium");
+  expect(pinched("large", 2)).toBe("large");
+  expect(pinched("small", 0.5)).toBe("small");
 });
 
 it("ignores a choice that does not exist", () => {

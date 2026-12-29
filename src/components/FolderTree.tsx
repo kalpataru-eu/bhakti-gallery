@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
+import { isLight } from "@/lib/folder-looks";
 import { withType, type MediaKind } from "@/lib/drive/types";
 import { Icon } from "./Icon";
 import { SideHide } from "./ViewSwitch";
 
-type Folder = { id: string; name: string; parent: string };
+type Folder = { id: string; name: string; parent: string; /** Of a main folder. */ color?: string };
 
 type Props = { folders: Folder[]; current: string; type?: MediaKind };
 
@@ -38,7 +39,7 @@ export function FolderTree({ folders, current, type }: Props) {
       });
     return (
       <ul>
-        {children.get(parent)?.map(({ id, name }) => {
+        {children.get(parent)?.map(({ id, name, color }) => {
           const inside = children.has(id);
           const open = inside && (toggled[id] ?? path.has(id));
           return (
@@ -63,7 +64,13 @@ export function FolderTree({ folders, current, type }: Props) {
                   aria-current={id === current ? "page" : undefined}
                   onClick={() => setShown(false)}
                 >
-                  <Icon name="folder" />
+                  {color ? (
+                    <i className="folder-color" data-light={isLight(color) || undefined} style={{ "--art": color } as CSSProperties}>
+                      <Icon name="folder" />
+                    </i>
+                  ) : (
+                    <Icon name="folder" />
+                  )}
                   <span>{name}</span>
                 </Link>
               </div>

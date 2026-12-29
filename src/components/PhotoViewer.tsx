@@ -1,16 +1,18 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type SyntheticEvent, type TouchEvent } from "react";
 import { fileTitle, thumbUrl } from "@/lib/drive/types";
 import { markViewed } from "@/lib/viewed";
-import { toggled } from "@/lib/picking";
+import { orNone, toggled } from "@/lib/picking";
 import { AddDialog } from "./AddTo";
 import { FileHeart } from "./FileHeart";
 import { Icon } from "./Icon";
 import { PhotoInfo } from "./PhotoInfo";
-import { PickAll, setPicking, usePicking } from "./Picking";
+import { PickAll, PickDay, setPicking, usePicking } from "./Picking";
 
 const SWIPE_PX = 50;
+/** A finger held so long on a photo chooses it. */
+const HOLD_MS = 450;
 
 /** Which way a finger drag moves through the photos: -1, 0 or 1. */
 export function swipeStep(dx: number, dy: number): -1 | 0 | 1 {
@@ -31,10 +33,16 @@ function tryAgain({ currentTarget: img }: SyntheticEvent<HTMLImageElement>) {
   }, (tries + 1) * 1500 + Math.random() * 1500);
 }
 
-/** The next `count` photos under a heading; the first of a year carries it too. */
-export type PhotoSection = { key: string; year?: { id: string; label: string }; title?: string; count: number };
+/** The next `count` photos under a heading; `mark` is what the edge says from here on. */
+export type PhotoSection = { key: string; mark?: { label: string; year: string }; title: string; count: number };
 
-type Props = { photos: { id: string; name: string }[]; sections?: PhotoSection[] };
+/** Before the list knows a photo's sides; gallery.css says the same. */
+const USUAL_RATIO = 1.33;
+/** All of them in one row, in heights of the row. */
+const widthOf = (photos: { ratio?: number }[]) =>
+  Math.round(photos.reduce((sum, { ratio = USUAL_RATIO }) => sum + ratio, 0) * 100) / 100;
+
+type Props = { photos: { id: string; name: string; ratio?: number }[]; sections?: PhotoSection[] };
 
 export function PhotoViewer({ photos, sections }: Props) {
   // A modal <dialog> brings Esc, the focus trap and focus return with it.
@@ -46,6 +54,10 @@ export function PhotoViewer({ photos, sections }: Props) {
   const [informed, setInformed] = useState(false);
   // While photos are being chosen, a tap ticks one instead of opening it.
   const picking = usePicking("album");
+  const other = usePicking() && !picking;
+  const holding = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // The finger that chose a photo by holding must not open it as it leaves.
+  const held = useRef(false);
   const chosen = picking && new Set([...picking.have, ...picking.files]);
   const [adding, setAdding] = useState<string | null>(null);
   const photo = index === null ? undefined : photos[index];
@@ -85,18 +97,42 @@ export function PhotoViewer({ photos, sections }: Props) {
     move(swipeStep(end.clientX - start.x, end.clientY - start.y));
   }
 
+  const pick = (id: string) => setPicking(orNone(toggled(picking ?? { kind: "album", have: [], files: [] }, id)));
+
+  function onHold({ currentTarget, touches }: TouchEvent<HTMLButtonElement>) {
+    const id = currentTarget.dataset.id!;
+    held.current = false;
+    clearTimeout(holding.current);
+    // Two fingers change the size.
+    if (picking || other || touches.length > 1) return;
+    holding.current = setTimeout(() => {
+      held.current = true;
+      navigator.vibrate?.(15);
+      pick(id);
+    }, HOLD_MS);
+  }
+  const letGo = () => clearTimeout(holding.current);
+
   const grid = (from: number, count: number) => (
       <ul className="photos sized">
-        {photos.slice(from, from + count).map(({ id, name }, at) => {
+        {photos.slice(from, from + count).map(({ id, name, ratio }, at) => {
           const i = from + at;
           return (
-          <li key={id}>
+          <li key={id} style={ratio ? ({ "--ratio": ratio } as CSSProperties) : undefined}>
             <button
               type="button"
               aria-pressed={chosen ? chosen.has(id) : undefined}
               data-there={picking?.have.includes(id) || undefined}
+              data-id={id}
+              onTouchStart={onHold}
+              onTouchMove={letGo}
+              onTouchEnd={letGo}
+              onTouchCancel={letGo}
+              // The phone's own menu for a picture comes with the same gesture.
+              onContextMenu={(event) => (event.nativeEvent as globalThis.PointerEvent).pointerType === "touch" && event.preventDefault()}
               onClick={() => {
-                if (picking) return setPicking(toggled(picking, id));
+                if (held.current) return void (held.current = false);
+                if (picking) return pick(id);
                 setIndex(i);
                 dialog.current?.showModal();
               }}
@@ -117,6 +153,7 @@ export function PhotoViewer({ photos, sections }: Props) {
                 {fileTitle(name)}
               </span>
             </button>
+            {!picking && !other && <button type="button" className="tick" aria-label={`Избери: ${fileTitle(name)}`} onClick={() => pick(id)} />}
           </li>
           );
         })}
@@ -126,24 +163,17 @@ export function PhotoViewer({ photos, sections }: Props) {
 
   return (
     <>
-      {/* While choosing, each day has its own. */}
+      {/* While choosing, each day has its own tick. */}
       {!(sections && picking) && <PickAll kind="album" files={photos.map(({ id }) => id)} what="снимки" />}
       {sections
-        ? sections.map(({ key, year, title, count }, i) => (
-            <Fragment key={key}>
-              {year && (
-                <h2 className="year" id={year.id}>
-                  {year.label}
-                </h2>
-              )}
-              <div className="month">
-                {title && <h3>{title}</h3>}
-                {picking && (
-                  <PickAll kind="album" files={photos.slice(starts[i], starts[i] + count).map(({ id }) => id)} what="снимки" />
-                )}
+        ? sections.map(({ key, mark, title, count }, i) => (
+            <section key={key} style={{ "--wide": widthOf(photos.slice(starts[i], starts[i] + count)), "--count": count } as CSSProperties}>
+              <div className="day" data-mark={mark?.label} data-year={mark?.year}>
+                <PickDay files={photos.slice(starts[i], starts[i] + count).map(({ id }) => id)} title={title} />
+                <h2>{title}</h2>
               </div>
               {grid(starts[i], count)}
-            </Fragment>
+            </section>
           ))
         : grid(0, photos.length)}
       <dialog

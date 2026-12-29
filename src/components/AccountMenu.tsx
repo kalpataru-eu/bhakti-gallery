@@ -95,6 +95,12 @@ export function AccountMenu({ profile, version }: { profile: Profile; version: s
             </Link>
           )}
           {admin && (
+            <Link href="/pictures" className="leave" onClick={() => setOpen(false)}>
+              <Icon name="palette" />
+              Картинки на папките
+            </Link>
+          )}
+          {admin && (
             <Link href="/statistics" className="leave" onClick={() => setOpen(false)}>
               <Icon name="chart" />
               Статистика

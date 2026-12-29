@@ -2,20 +2,27 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { mineHref, type Collection } from "@/lib/collections";
 import type { Catalog, CatalogFile, CatalogFolder } from "@/lib/drive/catalog";
+import { ROOT_ID } from "@/lib/drive/client";
+import type { FolderLooks } from "@/lib/folder-looks";
 import { AudioCard, FolderCard, Thumb, VideoCard } from "./Cards";
 import { CollectionCard } from "./CollectionCard";
 import { FileHeart } from "./FileHeart";
 import { Heart } from "./Heart";
 import { PhotoViewer } from "./PhotoViewer";
 
-type Props = { folders: CatalogFolder[]; collections: Collection[]; files: CatalogFile[]; catalog: Catalog | null };
+type Props = { folders: CatalogFolder[]; collections: Collection[]; files: CatalogFile[]; catalog: Catalog | null; looks?: FolderLooks };
 
-function Lists({ folders, collections, catalog }: Omit<Props, "files">) {
+function Lists({ folders, collections, catalog, looks }: Omit<Props, "files">) {
   return (
     <>
       {folders.map((folder) => (
         <li key={folder.id}>
-          <FolderCard href={`/f/${folder.id}`} name={folder.name} known={folder} />
+          <FolderCard
+            href={`/f/${folder.id}`}
+            name={folder.name}
+            known={folder}
+            art={looks && folder.parent === ROOT_ID ? { folder: folder.id, changed: looks[folder.id] } : undefined}
+          />
           <Heart what="folder" id={folder.id} name={folder.name} on />
         </li>
       ))}

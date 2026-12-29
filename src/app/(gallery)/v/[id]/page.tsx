@@ -12,6 +12,7 @@ import { fileTitle, parseType } from "@/lib/drive/types";
 import { soundOf } from "@/lib/drive/sound";
 import { upNext } from "@/lib/drive/up-next";
 import { query as ask } from "@/lib/db";
+import { folderLooks } from "@/lib/folder-looks";
 import { begun, placesOf } from "@/lib/progress";
 import { requireMember } from "@/lib/member";
 
@@ -28,7 +29,7 @@ export default async function VideoPage({ params, searchParams }: Props) {
   const library = getLibrary();
   const item = await library.getItem(id);
   if (item?.kind !== "video") notFound();
-  const [catalog, all] = await Promise.all([getCatalog(), begun(ask, email)]);
+  const [catalog, all, looks] = await Promise.all([getCatalog(), begun(ask, email), folderLooks(ask)]);
   const left = placesOf(all, [item.id]);
   const folder = catalog?.files.find((file) => file.id === item.id)?.folder ?? "";
   const inFolder = (await library.siblings(item.id)).filter((video) => !video.openInDrive);
@@ -38,7 +39,7 @@ export default async function VideoPage({ params, searchParams }: Props) {
   const next = upNext(item.id, inFolder, catalog);
 
   return (
-    <FolderShell catalog={catalog} current={folder} type={type}>
+    <FolderShell catalog={catalog} current={folder} type={type} looks={looks}>
       {await folderPath(item.id, type)}
       <div className="heading">
         <h1 className="video-title">{fileTitle(item.name)}</h1>

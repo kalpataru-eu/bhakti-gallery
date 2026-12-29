@@ -6,7 +6,9 @@ import { Icon } from "@/components/Icon";
 import { PhotoTimeline } from "@/components/PhotoTimeline";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { PickAll, PickButton } from "@/components/Picking";
+import { Scrubber } from "@/components/Scrubber";
 import { SidePanel } from "@/components/SidePanel";
+import { VideoTimeline } from "@/components/VideoTimeline";
 import { ViewSwitch } from "@/components/ViewSwitch";
 import { getCatalog } from "@/lib/catalog";
 import { bookOf, chaptersOf, listBooks } from "@/lib/drive/books";
@@ -44,13 +46,15 @@ export default async function AllPage({ searchParams }: Props) {
   }
 
   const kind = parseType(one("type"));
-  // Photos all together by the time they were taken, instead of by folder.
-  const byYear = kind === "photo" && one("by") === "year";
+  // Photos all together by the time they were taken, unless asked for by folder.
+  const byYear = kind === "photo" && one("by") !== "folders";
   const words = one("q").slice(0, 200);
   const themeId = one("theme");
   const names = new Map(catalog.folders.map((folder) => [folder.id, folder.name.trim()]));
   const theme = names.has(themeId) ? themeId : undefined;
-  const year = Number(one("year")) || undefined;
+  // Photos and videos have the years at the edge instead.
+  const edge = kind === "photo" || kind === "video";
+  const year = (!edge && Number(one("year"))) || undefined;
   // Photos are not sorted into these groups.
   const asked = parseGenre(one("genre"));
   const genre = kind === "photo" || (kind === "audio" && asked === "festival") ? undefined : asked;
@@ -64,14 +68,21 @@ export default async function AllPage({ searchParams }: Props) {
       else albums.set(file.folder, [file]);
     }
   }
-  const cards = kind === "photo" ? albums.size : found.files.length;
+  // Newest year first, as the files are; those of no known year are last.
+  const albumYears = new Map<number, [string, CatalogFile[]][]>();
+  for (const album of albums) {
+    const of = album[1][0].year ?? 0;
+    albumYears.set(of, [...(albumYears.get(of) ?? []), album]);
+  }
+  // All albums and videos are on one page, for the years to lead to.
+  const cards = edge ? 0 : found.files.length;
   const pages = Math.max(1, Math.ceil(cards / PER_PAGE));
   const page = Math.min(Math.max(1, Math.trunc(Number(one("page"))) || 1), pages);
 
   type Change = { type?: string; theme?: string; year?: string; genre?: string; page?: string; by?: string };
   const href = (change: Change) => {
     const next = new URLSearchParams();
-    const all = { q: words, type: kind, theme, year: year && String(year), genre, by: byYear ? "year" : undefined, ...change };
+    const all = { q: words, type: kind, theme, year: year && String(year), genre, by: byYear ? undefined : "folders", ...change };
     if (all.type === "photo") all.genre = undefined;
     else all.by = undefined;
     for (const [name, value] of Object.entries(all)) if (value) next.set(name, value);
@@ -166,15 +177,20 @@ export default async function AllPage({ searchParams }: Props) {
   const total = found.kinds.photo + found.kinds.video + found.kinds.audio;
   const heading = words ? `Намерено за „${words}“` : kind ? TITLES[kind] : "Всичко в архива";
 
+  const instead = found.instead.map(([typed, near]) => (
+    <p key={typed}>
+      Няма „{typed}“. Показано е за <strong>„{near}“</strong>.
+    </p>
+  ));
   const photoViews = kind === "photo" && (
     <ul className="filter" aria-label="Подредба">
-      {(["", "year"] as const).map((by) => (
+      {(["", "folders"] as const).map((by) => (
         <li key={by}>
           <Link
-            href={href({ by: by || undefined, page: undefined, year: by || !year ? undefined : String(year) })}
-            aria-current={byYear === (by === "year") ? "page" : undefined}
+            href={href({ by: by || undefined, page: undefined })}
+            aria-current={byYear === !by ? "page" : undefined}
           >
-            {by ? "Всички снимки" : "Папки"}
+            {by ? "Папки" : "Всички снимки"}
           </Link>
         </li>
       ))}
@@ -187,6 +203,7 @@ export default async function AllPage({ searchParams }: Props) {
           <h1>{heading}</h1>
           <ViewSwitch />
         </div>
+        {instead}
         {photoViews}
         <PhotoTimeline key={`${words} ${theme}`} catalog={catalog} photos={found.files} />
       </div>
@@ -215,13 +232,9 @@ export default async function AllPage({ searchParams }: Props) {
       <div className="content">
         <div className="heading">
           <h1>{heading}</h1>
-          {(kind === "photo" || kind === "video") && cards > 0 && <ViewSwitch />}
+          {edge && found.files.length > 0 && <ViewSwitch />}
         </div>
-        {found.instead.map(([typed, near]) => (
-          <p key={typed}>
-            Няма „{typed}“. Показано е за <strong>„{near}“</strong>.
-          </p>
-        ))}
+        {instead}
         {photoViews}
         {kind === "audio" ? (
           <AudioGroups
@@ -246,7 +259,7 @@ export default async function AllPage({ searchParams }: Props) {
             ))}
           </ul>
         ) : null}
-        {(found.years.length > 1 || year) && (
+        {!edge && (found.years.length > 1 || year) && (
           <ul className="years" aria-label="Година">
             <li>
               <Link href={href({ year: undefined })} aria-current={year ? undefined : "true"}>
@@ -292,18 +305,30 @@ export default async function AllPage({ searchParams }: Props) {
             ))}
           </ul>
         ) : kind === "photo" ? (
-          <ul className="cards sized">
-            {[...albums].slice((page - 1) * PER_PAGE, page * PER_PAGE).map(([id, photos]) => (
-              <li key={id}>
-                <PhotosCard
-                  file={photos.find((photo) => !photo.openInDrive) ?? photos[0]}
-                  name={names.get(id) ?? "Снимки"}
-                  count={photos.length}
-                  note={above(id)}
-                />
-              </li>
+          <>
+            {[...albumYears].map(([of, list]) => (
+              <section key={of} className="album-year">
+                <h2 data-mark={of || "Без година"} data-year={of || "?"}>
+                  {of || "Без година"}
+                </h2>
+                <ul className="cards sized">
+                  {list.map(([id, photos]) => (
+                    <li key={id}>
+                      <PhotosCard
+                        file={photos.find((photo) => !photo.openInDrive) ?? photos[0]}
+                        name={names.get(id) ?? "Снимки"}
+                        count={photos.length}
+                        note={above(id)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ul>
+            {albumYears.size > 1 && <Scrubber />}
+          </>
+        ) : kind === "video" ? (
+          <VideoTimeline catalog={catalog} videos={found.files} names={names} type={kind} />
         ) : kind
           ? show(kind, found.files.slice((page - 1) * PER_PAGE, page * PER_PAGE))
           : ORDER.filter((type) => found.kinds[type]).map((type) => (

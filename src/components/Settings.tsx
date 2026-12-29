@@ -39,8 +39,8 @@ export function ThemeSwitch({ labelled }: { labelled?: boolean }) {
 }
 
 const FOLDERS = [
-  ["shown", "Показани"],
-  ["hidden", "Скрити"],
+  ["shown", "Отворено"],
+  ["hidden", "Свито"],
 ] as const;
 
 type ChoiceProps = {
@@ -91,10 +91,10 @@ export function Settings() {
       </li>
       <li className="wide-only">
         <span>
-          Папките вляво
-          <small>на компютър</small>
+          Меню с папките по подразбиране
+          <small>вляво, на компютър</small>
         </span>
-        <Choice name="folders" label="Папките вляво" options={FOLDERS} sign={(value) => value === "shown" && <Icon name="panel" />} />
+        <Choice name="folders" label="Меню с папките" options={FOLDERS} sign={(value) => <Icon name={value === "shown" ? "panel" : "folded"} />} />
       </li>
     </ul>
   );

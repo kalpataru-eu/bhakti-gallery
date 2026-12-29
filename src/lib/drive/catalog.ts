@@ -5,7 +5,7 @@ import { takenAt } from "./timeline";
 import { fileTitle, type MediaKind } from "./types";
 import { createVocabulary, plain, splitWords } from "./words";
 
-export type NamedFile = ScanFile & { name: string; createdTime?: string | null; imageMediaMetadata?: { time?: string | null } | null };
+export type NamedFile = ScanFile & { name: string; createdTime?: string | null; imageMediaMetadata?: { time?: string | null; width?: number | null; height?: number | null; rotation?: number | null } | null };
 
 export type CatalogFolder = {
   id: string;
@@ -26,6 +26,8 @@ export type CatalogFile = {
   year?: number;
   /** When a photo was taken, "2021-08-17 17:07:55", if the camera noted it. */
   taken?: string;
+  /** Width to height of a photo as it is seen; not in lists made before it was noted. */
+  ratio?: number;
   /** When it was put on Drive. */
   added?: string;
   openInDrive?: boolean;
@@ -47,6 +49,13 @@ export function yearOf(name: string, now = new Date().getFullYear()): number | u
     /(?<!\d)((?:19|20)\d\d)(?:0[1-9]|1[0-2])(?:[0-2]\d|3[01])(?!\d)/.exec(name);
   const year = found ? Number(found[1]) : 0;
   return year >= 1970 && year <= now ? year : undefined;
+}
+
+/** Drive gives the sides as the camera held them, and the turn apart. */
+export function ratioOf(media: NamedFile["imageMediaMetadata"]): number | undefined {
+  const { width, height, rotation } = media ?? {};
+  if (!width || !height) return undefined;
+  return Math.round(((rotation ?? 0) % 2 ? height / width : width / height) * 100) / 100 || undefined;
 }
 
 /** Everything below the root, walked down from it: nothing outside gets in. */
@@ -84,6 +93,8 @@ export function buildCatalog(scan: NamedFile[], rootId: string, builtAt: number)
         const entry: CatalogFile = { id: file.id, name: file.name, kind, folder: at.id, theme: at.theme, year };
         const taken = kind === "photo" && takenAt(file.imageMediaMetadata?.time);
         if (taken) entry.taken = taken;
+        const ratio = kind === "photo" && ratioOf(file.imageMediaMetadata);
+        if (ratio) entry.ratio = ratio;
         if (file.createdTime) entry.added = file.createdTime;
         if (OPEN_IN_DRIVE.has(file.mimeType)) entry.openInDrive = true;
         files.push(entry);

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { addFiles } from "@/app/(gallery)/mine/actions";
 import type { CollectionKind } from "@/lib/collections";
-import { allPicked, parsePicking, toggled, toggledAll, type Picking } from "@/lib/picking";
+import { allPicked, orNone, parsePicking, toggled, toggledAll, type Picking } from "@/lib/picking";
 import { AddDialog } from "./AddTo";
 import { Icon } from "./Icon";
 
@@ -81,13 +81,48 @@ export function PickButton({ kind, id, title }: { kind: CollectionKind; id: stri
   );
 }
 
+/** The tick beside a day: all its photos, or none. */
+export function PickDay({ files, title }: { files: string[]; title: string }) {
+  const any = usePicking();
+  const picking = usePicking("album");
+  if (any && !picking) return null;
+  return (
+    <button
+      type="button"
+      className="tick"
+      aria-pressed={!!picking && allPicked(picking, files)}
+      aria-label={`Избери всички снимки: ${title}`}
+      onClick={() => setPicking(orNone(toggledAll(picking ?? { kind: "album", have: [], files: [] }, files)))}
+    />
+  );
+}
+
+/** The plus beside the choice of view: starts choosing for an album. */
+export function StartAlbum() {
+  const picking = usePicking();
+  return (
+    <div role="group" className="apart" aria-label="Албум">
+      <button
+        type="button"
+        className="start-album"
+        title="Направи си албум"
+        aria-label="Направи си албум"
+        disabled={!!picking}
+        onClick={() => setPicking({ kind: "album", have: [], files: [] })}
+      >
+        <Icon name="plus" />
+      </button>
+    </div>
+  );
+}
+
 /** Starts choosing; while it goes on, takes the whole list. `what` is "снимки", "видеа" or "записи". */
 export function PickAll({ kind, files, what }: { kind: CollectionKind; files: string[]; what: string }) {
   const any = usePicking();
   const picking = usePicking(kind);
   if (any && !picking) return null;
   return (
-    <div className="choose">
+    <div className={!picking && kind === "album" ? "choose begin" : "choose"}>
       <button
         type="button"
         className="soft-button"
@@ -136,7 +171,7 @@ export function PickingBar() {
       {problem && <p role="alert">{problem}</p>}
       <button type="button" className="soft-button strong" disabled={busy || !files.length} onClick={add}>
         <Icon name="plus" />
-        {busy ? "Записвам…" : "Добави"}
+        {busy ? "Записвам…" : to ? "Добави" : kind === "album" ? "Добави в албум" : "Добави в плейлист"}
       </button>
       <button type="button" className="soft-button" disabled={busy} onClick={stop}>
         Отказ

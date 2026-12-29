@@ -31,6 +31,11 @@ body {
   overflow-x: hidden;
 }
 
+/* Hidden would make it a box of its own, in which nothing can stay on top. */
+body {
+  overflow-x: clip;
+}
+
 body {
   min-height: 100%;
   display: flex;

@@ -10,10 +10,12 @@ import {
   withType,
 } from "@/lib/drive/types";
 import type { Catalog } from "@/lib/drive/catalog";
+import type { FolderLooks } from "@/lib/folder-looks";
 import { FolderCard, VideoCard } from "./Cards";
 import { FileHeart } from "./FileHeart";
 import { Heart } from "./Heart";
 import { Icon } from "./Icon";
+import { PhotoTimeline } from "./PhotoTimeline";
 import { PhotoViewer } from "./PhotoViewer";
 import { PickAll, PickButton } from "./Picking";
 import { ViewSwitch } from "./ViewSwitch";
@@ -37,6 +39,8 @@ type Props = {
   catalog?: Catalog | null;
   /** The folders with a heart; without it there are no hearts. */
   favorites?: string[] | null;
+  /** For the start page: its folders have drawn pictures, with these changes. */
+  looks?: FolderLooks;
   /** Shown above the folders. */
   lead?: ReactNode;
   /** Shown under the title. */
@@ -96,7 +100,7 @@ function Rows({ items, folderId, type }: Omit<RowProps, "item"> & { items: Item[
   );
 }
 
-export function MediaGrid({ folder, crumbs, items, next, path, page, filter, catalog, favorites, lead, note }: Props) {
+export function MediaGrid({ folder, crumbs, items, next, path, page, filter, catalog, favorites, looks, lead, note }: Props) {
   const type = filter?.kind;
   const pictures = type === "photo" || type === "video";
   const folders = items.filter((item) => item.kind === "folder");
@@ -105,6 +109,8 @@ export function MediaGrid({ folder, crumbs, items, next, path, page, filter, cat
   const shown = new Set([...folders, ...photos, ...videos]);
   const files = items.filter((item) => !shown.has(item));
   const audio = files.filter((item) => item.kind === "audio" && !item.openInDrive);
+  // Day by day, as all photos are; the list knows when each was taken.
+  const noted = new Map(photos.length ? catalog?.files.map((file) => [file.id, file]) : []);
   const known = new Map(catalog?.folders.map((entry) => [entry.id, entry]));
 
   return (
@@ -137,7 +143,7 @@ export function MediaGrid({ folder, crumbs, items, next, path, page, filter, cat
         <ul className={pictures ? "cards sized" : "cards"}>
           {folders.map(({ id, name }) => (
             <li key={id}>
-              <FolderCard href={withType(`/f/${id}`, type)} name={name} known={known.get(id)} type={type} />
+              <FolderCard href={withType(`/f/${id}`, type)} name={name} known={known.get(id)} type={type} art={looks && { folder: id, changed: looks[id] }} />
               {favorites && <Heart what="folder" id={id} name={name} on={favorites.includes(id)} />}
             </li>
           ))}
@@ -153,7 +159,16 @@ export function MediaGrid({ folder, crumbs, items, next, path, page, filter, cat
           ))}
         </ul>
       )}
-      {photos.length > 0 && (
+      {photos.length > 0 && catalog && (
+        <div className="timeline">
+          <PhotoTimeline
+            key={`${folder.id} ${page ?? ""} ${type ?? ""}`}
+            catalog={catalog}
+            photos={photos.map(({ id, name }) => noted.get(id) ?? { id, name, kind: "photo", folder: folder.id })}
+          />
+        </div>
+      )}
+      {photos.length > 0 && !catalog && (
         <PhotoViewer
           // A new folder, page or filter starts with the viewer closed.
           key={`${folder.id} ${page ?? ""} ${type ?? ""}`}

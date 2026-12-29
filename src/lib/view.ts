@@ -21,6 +21,15 @@ function quietly<T>(work: () => T): T | undefined {
   }
 }
 
+/** Smallest first, as the fingers go apart. */
+const BY_SIZE = ["small", "medium", "large"] as const;
+
+/** The size after two fingers have come to `ratio` times their first distance. */
+export function pinched(size: ViewChoice<"size">, ratio: number): ViewChoice<"size"> {
+  const step = ratio >= 1.35 ? 1 : ratio <= 0.74 ? -1 : 0;
+  return BY_SIZE[BY_SIZE.indexOf(size) + step] ?? size;
+}
+
 /** What the member set as the usual. */
 export function usualView<N extends ViewName>(name: N): ViewChoice<N> {
   const kept = quietly(() => localStorage.getItem(name)) ?? null;
