@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { AudioGroups } from "@/components/AudioGroups";
+import { AudioRows, AudioTimeline } from "@/components/AudioTimeline";
 import { PhotosCard, VideoCard } from "@/components/Cards";
-import { FileHeart } from "@/components/FileHeart";
 import { Icon } from "@/components/Icon";
 import { PhotoTimeline } from "@/components/PhotoTimeline";
 import { PhotoViewer } from "@/components/PhotoViewer";
-import { PickAll, PickButton } from "@/components/Picking";
+import { PickAll, StartPicking } from "@/components/Picking";
 import { Scrubber } from "@/components/Scrubber";
 import { SidePanel } from "@/components/SidePanel";
 import { VideoTimeline } from "@/components/VideoTimeline";
@@ -14,13 +14,13 @@ import { getCatalog } from "@/lib/catalog";
 import { bookOf, chaptersOf, listBooks } from "@/lib/drive/books";
 import { search, type CatalogFile } from "@/lib/drive/catalog";
 import { GENRES, parseGenre, type Genre } from "@/lib/drive/genre";
-import { driveViewUrl, fileTitle, parseType, withType, type MediaKind } from "@/lib/drive/types";
+import { parseType, type MediaKind } from "@/lib/drive/types";
 import { requireMember } from "@/lib/member";
 
 // The list of names is rebuilt after the response, within this limit.
 export const maxDuration = 300;
 
-const PER_PAGE = 60;
+const MOST_CHAPTERS = 60;
 // Of each type, while no type is chosen.
 const FEW = 12;
 const TITLES: Record<MediaKind, string> = { photo: "Снимки", video: "Видео", audio: "Аудио" };
@@ -52,12 +52,12 @@ export default async function AllPage({ searchParams }: Props) {
   const themeId = one("theme");
   const names = new Map(catalog.folders.map((folder) => [folder.id, folder.name.trim()]));
   const theme = names.has(themeId) ? themeId : undefined;
-  // Photos and videos have the years at the edge instead.
-  const edge = kind === "photo" || kind === "video";
-  const year = (!edge && Number(one("year"))) || undefined;
   // Photos are not sorted into these groups.
   const asked = parseGenre(one("genre"));
   const genre = kind === "photo" || (kind === "audio" && asked === "festival") ? undefined : asked;
+  // Of one type the years are at the edge instead; the chapters of books are of no year.
+  const edge = !!kind && genre !== "book";
+  const year = (!edge && Number(one("year"))) || undefined;
   const found = search(catalog, { words, kind, theme, year, genre });
   // Photos are looked through by album: one card for each folder that holds some.
   const albums = new Map<string, CatalogFile[]>();
@@ -74,12 +74,7 @@ export default async function AllPage({ searchParams }: Props) {
     const of = album[1][0].year ?? 0;
     albumYears.set(of, [...(albumYears.get(of) ?? []), album]);
   }
-  // All albums and videos are on one page, for the years to lead to.
-  const cards = edge ? 0 : found.files.length;
-  const pages = Math.max(1, Math.ceil(cards / PER_PAGE));
-  const page = Math.min(Math.max(1, Math.trunc(Number(one("page"))) || 1), pages);
-
-  type Change = { type?: string; theme?: string; year?: string; genre?: string; page?: string; by?: string };
+  type Change = { type?: string; theme?: string; year?: string; genre?: string; by?: string };
   const href = (change: Change) => {
     const next = new URLSearchParams();
     const all = { q: words, type: kind, theme, year: year && String(year), genre, by: byYear ? undefined : "folders", ...change };
@@ -90,7 +85,7 @@ export default async function AllPage({ searchParams }: Props) {
   };
   // Of a book, the chapters that hold a match, not each verse.
   const chapters = () =>
-    [...new Set(found.files.map((file) => file.folder))].slice(0, PER_PAGE).flatMap((id) => {
+    [...new Set(found.files.map((file) => file.folder))].slice(0, MOST_CHAPTERS).flatMap((id) => {
       const inBook = bookOf(catalog, id);
       if (!inBook) return [];
       const above = inBook.path.at(-2)?.id ?? inBook.book.folder.id;
@@ -113,7 +108,7 @@ export default async function AllPage({ searchParams }: Props) {
     if (type === "photo") {
       return (
         <PhotoViewer
-          key={`${words} ${theme} ${year} ${page}`}
+          key={`${words} ${theme} ${year}`}
           photos={files.filter((file) => !file.openInDrive).map(({ id, name }) => ({ id, name }))}
         />
       );
@@ -132,45 +127,7 @@ export default async function AllPage({ searchParams }: Props) {
         </>
       );
     }
-    const rows = (
-      <ul className="rows">
-        {files.map((file) => {
-          const label = (
-            <>
-              <Icon name="audio" />
-              <span className="name">
-                {fileTitle(file.name)}
-                <small>{where(file)}</small>
-              </span>
-            </>
-          );
-          return (
-            <li key={file.id}>
-              {file.openInDrive ? (
-                <a href={driveViewUrl(file.id)} target="_blank" rel="noopener noreferrer">
-                  {label}
-                  <span className="note">Отвори в Drive</span>
-                </a>
-              ) : (
-                <>
-                  <Link href={withType(`/a/${file.id}?f=${file.folder}`, kind)} prefetch={false}>
-                    {label}
-                  </Link>
-                  <FileHeart id={file.id} name={fileTitle(file.name)} />
-                  <PickButton kind="playlist" id={file.id} title={fileTitle(file.name)} />
-                </>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    );
-    return (
-      <>
-        {own.length > 0 && <PickAll kind="playlist" files={own} what="записи" />}
-        {rows}
-      </>
-    );
+    return <AudioRows files={files} names={names} type={kind} />;
   };
 
   const themes = catalog.folders.filter((folder) => found.themes.has(folder.id) || folder.id === theme);
@@ -187,7 +144,7 @@ export default async function AllPage({ searchParams }: Props) {
       {(["", "folders"] as const).map((by) => (
         <li key={by}>
           <Link
-            href={href({ by: by || undefined, page: undefined })}
+            href={href({ by: by || undefined })}
             aria-current={byYear === !by ? "page" : undefined}
           >
             {by ? "Папки" : "Всички снимки"}
@@ -232,7 +189,7 @@ export default async function AllPage({ searchParams }: Props) {
       <div className="content">
         <div className="heading">
           <h1>{heading}</h1>
-          {edge && found.files.length > 0 && <ViewSwitch />}
+          {edge && found.files.length > 0 && (kind === "audio" ? <div className="view"><StartPicking kind="playlist" /></div> : <ViewSwitch />)}
         </div>
         {instead}
         {photoViews}
@@ -329,35 +286,28 @@ export default async function AllPage({ searchParams }: Props) {
           </>
         ) : kind === "video" ? (
           <VideoTimeline catalog={catalog} videos={found.files} names={names} type={kind} />
-        ) : kind
-          ? show(kind, found.files.slice((page - 1) * PER_PAGE, page * PER_PAGE))
-          : ORDER.filter((type) => found.kinds[type]).map((type) => (
-              <section key={type}>
-                <h2>
-                  {TITLES[type]} <span className="number">{found.kinds[type]}</span>
-                </h2>
-                {show(type, found.files.filter((file) => file.kind === type).slice(0, FEW))}
-                {found.kinds[type] > FEW && (
-                  <Link className="more" href={href({ type })}>
-                    Виж всички: {found.kinds[type]}
-                  </Link>
-                )}
-              </section>
-            ))}
+        ) : kind ? (
+          <AudioTimeline catalog={catalog} files={found.files} names={names} type={kind} />
+        ) : (
+          ORDER.filter((type) => found.kinds[type]).map((type) => (
+            <section key={type}>
+              <h2>
+                {TITLES[type]} <span className="number">{found.kinds[type]}</span>
+              </h2>
+              {show(type, found.files.filter((file) => file.kind === type).slice(0, FEW))}
+              {found.kinds[type] > FEW && (
+                <Link className="more" href={href({ type })}>
+                  Виж всички: {found.kinds[type]}
+                </Link>
+              )}
+            </section>
+          ))
+        )}
         {!found.files.length && <p>Няма намерено. Опитайте с друга дума, тема или година.</p>}
         {!found.files.length && kind && total > 0 && (
           <Link className="more" href={href({ type: undefined })}>
             Виж в целия архив: {total}
           </Link>
-        )}
-        {kind && genre !== "book" && pages > 1 && (
-          <nav className="pages" aria-label="Страници">
-            {page > 1 ? <Link href={href({ page: String(page - 1) })}>‹ Предишна</Link> : <span />}
-            <span>
-              {page} от {pages}
-            </span>
-            {page < pages ? <Link href={href({ page: String(page + 1) })}>Следваща ›</Link> : <span />}
-          </nav>
         )}
       </div>
     </div>
