@@ -10,13 +10,13 @@ import { requireMember } from "@/lib/member";
 // No loading.tsx above this page: a streamed response cannot answer 404.
 type Props = {
   params: Promise<{ id: string }>;
-  /** `f` is the folder the listener came from; not to be trusted. */
-  searchParams: Promise<{ f?: string | string[]; type?: string | string[] }>;
+  /** `f` is the folder the listener came from; not to be trusted. `play`: start at once. */
+  searchParams: Promise<{ f?: string | string[]; type?: string | string[]; play?: string | string[] }>;
 };
 
 export default async function AudioPage({ params, searchParams }: Props) {
   const { email } = await requireMember();
-  const [{ id }, { f, type }] = await Promise.all([params, searchParams]);
+  const [{ id }, { f, type, play }] = await Promise.all([params, searchParams]);
   const from = typeof f === "string" ? f : undefined;
   const library = getLibrary();
   const item = await library.getItem(id);
@@ -48,6 +48,7 @@ export default async function AudioPage({ params, searchParams }: Props) {
       tracks={start < 0 ? [{ id: item.id, name: item.name }] : tracks}
       start={Math.max(start, 0)}
       left={left}
+      play={play === "1"}
     />
   );
   const path = await folderPath(item.id, parseType(type));

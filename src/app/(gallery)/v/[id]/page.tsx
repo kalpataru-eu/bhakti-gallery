@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import { AddButton } from "@/components/AddTo";
 import { VideoCard } from "@/components/Cards";
 import { folderPath } from "@/components/FolderPath";
@@ -32,6 +33,8 @@ export default async function VideoPage({ params, searchParams }: Props) {
   const folder = catalog?.files.find((file) => file.id === item.id)?.folder ?? "";
   const inFolder = (await library.siblings(item.id)).filter((video) => !video.openInDrive);
   const sound = soundOf(item.id, item.name, catalog);
+  // Its page asks Drive a dozen questions: answered now, it opens at once when pressed.
+  if (sound) after(() => library.siblings(sound.id, sound.folder).catch(() => {}));
   const next = upNext(item.id, inFolder, catalog);
 
   return (
@@ -48,7 +51,7 @@ export default async function VideoPage({ params, searchParams }: Props) {
           id={item.id}
           name={item.name}
           left={left[item.id] ?? 0}
-          sound={sound && `/a/${sound.id}?f=${sound.folder}`}
+          sound={sound && `/a/${sound.id}?f=${sound.folder}&play=1`}
         />
         {next.length > 0 && (
           <aside className="up-next" aria-label="Други видеа">
