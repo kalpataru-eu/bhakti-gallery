@@ -447,18 +447,21 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
 /*
  * On a touch screen Drive darkens a frame wider than tall, cuts its buttons off
  * and stays dark until touched. In a frame a little taller than wide it does
- * neither. Its buttons need some 400px across, so it is drawn larger and shrunk.
+ * neither. Under some 600px across it lays its buttons over the picture, so it is
+ * always drawn 640px wide and shrunk: then they stand in one row below it.
  */
 @media (max-width: 30rem) and (orientation: portrait) {
   .video {
+    container-type: inline-size;
     aspect-ratio: 20 / 21;
     overflow: hidden;
   }
 
   .video iframe {
-    width: 120%;
-    height: 120%;
-    transform: scale(calc(1 / 1.2));
+    width: 640px;
+    height: 672px;
+    /* The frame's width over 640px, as a plain number. */
+    transform: scale(tan(atan2(100cqw, 640px)));
     transform-origin: 0 0;
   }
 }
