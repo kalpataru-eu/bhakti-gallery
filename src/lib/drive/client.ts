@@ -159,7 +159,7 @@ export async function scanDrive(): Promise<ScanFile[]> {
         corpora: "allDrives",
         pageSize: 1000,
         pageToken,
-        fields: "nextPageToken,incompleteSearch,files(id,name,mimeType,createdTime,parents,shortcutDetails(targetId),imageMediaMetadata(time))",
+        fields: "nextPageToken,incompleteSearch,files(id,name,mimeType,createdTime,parents,shortcutDetails(targetId),imageMediaMetadata(time,width,height,rotation))",
         supportsAllDrives: true,
         includeItemsFromAllDrives: true,
       },

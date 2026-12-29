@@ -111,6 +111,15 @@ export function createMembers(query: Query, readSheet: () => Promise<string[][]>
          on conflict (person) do update set photo = excluded.photo`,
         [by, email, photo],
       ),
+    /** Of who has this address. */
+    async photoOf(email: string): Promise<Buffer | null> {
+      const [row] = await query<{ photo: Buffer | null }>(
+        "select photo from members join people using (person) where email = lower($1)",
+        [email],
+        TIMEOUT_MS,
+      );
+      return row?.photo ?? null;
+    },
     async photo(person: string): Promise<Buffer | null> {
       const [row] = await query<{ photo: Buffer | null }>(
         "select photo from people where person = $1",

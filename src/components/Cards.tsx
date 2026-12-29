@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { CatalogFile, CatalogFolder } from "@/lib/drive/catalog";
 import { driveViewUrl, fileTitle, thumbUrl, withType, type MediaKind } from "@/lib/drive/types";
 import { labelOf } from "@/lib/drive/label";
+import type { Changed } from "@/lib/folder-looks";
 import { FileHeart } from "./FileHeart";
+import { FolderArt } from "./FolderArt";
 import { Icon } from "./Icon";
 import { PickButton } from "./Picking";
 import { VideoSigns, VideoWhen } from "./VideoSigns";
@@ -16,17 +18,22 @@ export function Thumb({ id }: { id: string }) {
   return <img src={thumbUrl(id, 480)} alt="" loading="lazy" referrerPolicy="no-referrer" />;
 }
 
-type FolderProps = { href: string; name: string; known?: CatalogFolder; type?: MediaKind };
+type FolderProps = { href: string; name: string; known?: CatalogFolder; type?: MediaKind; art?: { folder: string; changed?: Changed } };
 
-export function FolderCard({ href, name, known, type }: FolderProps) {
+/** With `art` it has a drawn picture instead of a photo from inside. */
+export function FolderCard({ href, name, known, type, art }: FolderProps) {
   const counts = known ? COUNTED.filter((kind) => known.count[kind] && (!type || kind === type)) : [];
   const onlyAudio = counts.length === 1 && counts[0] === "audio";
   return (
     <Link className="card-link folder" href={href}>
-      <span className="cover">
-        <Icon name={onlyAudio ? "audio" : "folder"} />
-        {known?.cover && <Thumb id={known.cover.id} />}
-      </span>
+      {art ? (
+        <FolderArt {...art} />
+      ) : (
+        <span className="cover">
+          <Icon name={onlyAudio ? "audio" : "folder"} />
+          {known?.cover && <Thumb id={known.cover.id} />}
+        </span>
+      )}
       <span className="title">
         <Icon name="folder" />
         <span className="name">{name}</span>

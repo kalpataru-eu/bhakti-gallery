@@ -24,6 +24,13 @@ function dateIn(text: string) {
   return { date: `${two(day)}.${two(month)}.${year}`, at: found.index, end: found.index + found[0].length };
 }
 
+/** The day a name speaks of, "2021-08-17": also from "20241025". */
+export function dayIn(name: string): string | undefined {
+  const whole = fileTitle(name);
+  const plain = dateIn(whole) ?? dateIn(whole.replace(/(?<!\d)((?:19|20)\d\d)(\d\d)(\d\d)(?!\d)/, " $1.$2.$3 "));
+  return plain?.date.split(".").reverse().join("-");
+}
+
 /** "БССМ 18 PM" says only when it was. */
 function withHour(text: string): string {
   const found = HOUR.exec(text);

@@ -11,6 +11,7 @@ import { query } from "@/lib/db";
 import { latest } from "@/lib/drive/catalog";
 import { getLibrary, ROOT_ID } from "@/lib/drive/client";
 import { parseType, withType } from "@/lib/drive/types";
+import { folderLooks } from "@/lib/folder-looks";
 import { favoriteFiles, favoriteFolders, knownFiles, knownFolders } from "@/lib/favorites";
 import { begun } from "@/lib/progress";
 import { requireMember } from "@/lib/member";
@@ -46,12 +47,13 @@ export default async function RootPage({ searchParams }: Props) {
   if (kind) redirect(withType("/all", kind));
   const listing = await getLibrary().listFolder(ROOT_ID, token);
   if (!listing) notFound();
-  const [catalog, favorites, own, started, hearts] = await Promise.all([
+  const [catalog, favorites, own, started, hearts, looks] = await Promise.all([
     getCatalog(),
     favoriteFolders(query, email),
     token ? [] : favoriteCollections(email),
     token ? [] : begun(query, email),
     token ? [] : favoriteFiles(query, email),
+    folderLooks(query),
   ]);
   const folders = token ? [] : knownFolders(favorites, catalog);
   const news = catalog && !token ? latest(catalog, NEWS) : [];
@@ -61,7 +63,7 @@ export default async function RootPage({ searchParams }: Props) {
       <h2>
         <Link href={mineHref("favorite")}>Любими ›</Link>
       </h2>
-      <FavoriteStrip folders={folders} collections={own} files={lovedFiles} catalog={catalog} />
+      <FavoriteStrip folders={folders} collections={own} files={lovedFiles} catalog={catalog} looks={looks} />
     </section>
   );
   const files = new Map(started.length ? catalog?.files.map((file) => [file.id, file]) : []);
@@ -94,8 +96,8 @@ export default async function RootPage({ searchParams }: Props) {
     </>
   );
   return (
-    <FolderShell catalog={catalog} current={ROOT_ID}>
-      <MediaGrid {...listing} path="/" page={token} catalog={catalog} favorites={favorites} lead={lead} />
+    <FolderShell catalog={catalog} current={ROOT_ID} looks={looks}>
+      <MediaGrid {...listing} path="/" page={token} catalog={catalog} favorites={favorites} looks={looks} lead={lead} />
     </FolderShell>
   );
 }

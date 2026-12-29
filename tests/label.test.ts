@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { labelOf } from "@/lib/drive/label";
+import { dayIn, labelOf } from "@/lib/drive/label";
 
 test.each([
   ['ГК 2026.01.19 ЧЧ АЛ глава 16.1-26 "Лила".mp4', 'ЧЧ АЛ глава 16.1-26 "Лила"', "gita", "19.01.2026"],
@@ -23,4 +23,12 @@ test.each([
   ["НПО среща.mp4", "НПО среща", undefined, undefined],
 ])("%s", (name, title, series, date) => {
   expect(labelOf(name)).toEqual({ title, series, date });
+});
+
+test("finds the day in a name", () => {
+  expect(dayIn("BKTM 2026.04.16 19PM Dealing with illusion part 1.mp4")).toBe("2026-04-16");
+  expect(dayIn("04. 31.01.2021 Sripad B.V. Sadhu Maharadj.mp4")).toBe("2021-01-31");
+  expect(dayIn("20241025 Хармония.MOV")).toBe("2024-10-25");
+  expect(dayIn("Част 1 видео.mp4")).toBeUndefined();
+  expect(dayIn("20249925 x.mp4")).toBeUndefined();
 });
