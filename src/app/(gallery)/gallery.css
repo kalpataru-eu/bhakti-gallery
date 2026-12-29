@@ -3349,13 +3349,13 @@ body:has(.heading > .view) > .top {
   }
 }
 
-/* The years at the edge, to jump to or to drag through. */
+/* The years at the edge, to jump to or to drag through; below the buttons, which its label would meet. */
 .scrubber {
   position: fixed;
-  top: calc(var(--test-bar, 0rem) + var(--stuck, 5rem) + 1rem);
+  top: calc(var(--test-bar, 0rem) + var(--stuck, 5rem) + 5.5rem);
   right: 0;
   bottom: 1.5rem;
-  z-index: 2;
+  z-index: 3;
   width: 3.5rem;
   cursor: pointer;
   touch-action: none;
@@ -3444,7 +3444,7 @@ body:has(.heading > .view) > .top {
 /* The whole header is taller than what stays of it. */
 @media (min-width: 44.01rem) and (max-width: 82rem) {
   .scrubber {
-    top: calc(var(--test-bar, 0rem) + 9rem);
+    top: calc(var(--test-bar, 0rem) + 13.5rem);
   }
 }
 
