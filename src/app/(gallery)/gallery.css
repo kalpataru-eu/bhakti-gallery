@@ -779,6 +779,16 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
   padding: 0.25rem 0 0.5rem 3.375rem;
 }
 
+.members .contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 1.25rem;
+  width: 100%;
+  margin: 0;
+  padding-left: 3.375rem;
+  font-size: 0.875rem;
+}
+
 .members dt {
   opacity: 0.65;
 }

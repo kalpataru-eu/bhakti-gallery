@@ -41,8 +41,8 @@ database is down. Development has its own table and its own copy: adding someone
 
 Someone with `active` false stays in the table but may not enter (an instance notices within 5 minutes).
 Addresses of one person carry the same `person`; a role and a removal go for all of them. `people` holds what an
-admin notes about a person: name, photo and what the students' sheet says of them (`src/lib/students.ts`; phone and
-birthday are deliberately not read). A button on `/members` fills the gaps from the sheet and adds nobody. Admins
+admin notes about a person: name, photo and what the students' sheet says of them, phone and birthday
+included (`src/lib/students.ts`). A button on `/members` fills the gaps from the sheet and adds nobody. Admins
 alone see it, and it is not copied to Redis.
 
 ## Places (built)
