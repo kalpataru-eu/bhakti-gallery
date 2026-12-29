@@ -21,7 +21,7 @@ Decisions (Slavomir):
 - Links are not underlined, in menus and paths least of all (Slavomir, 2026-12-28).
 - The header has no link to vaisnava.org. Sign-out and the version are in the profile menu.
 
-Decisions of 2026-12-29 (Slavomir), live in 1.21.1:
+Decisions of 2026-12-29 (Slavomir), live in 1.21.2:
 - No solution that costs extra (Vercel or anyone): no video or photo bytes through the server.
 - The test copy is for trials only; nothing done there may reach the live site.
 - The dark theme's accent is warm white, not pink; hearts stay pink.
@@ -29,6 +29,7 @@ Decisions of 2026-12-29 (Slavomir), live in 1.21.1:
 - Main folders have drawn signs on dark, saturated, plain colours; a teacher's folder has the person's photo; Гита курс and Неделни програми carry the signs of their videos; Бхаджани a mridanga. The same colour stands in the side menu.
 - "Най-нови", "Продължи" and "Любими" are strips of one row on the start page.
 - Grid or list is off the pages (it crowds them) and only in the settings of admins, until decided otherwise. This replaces the choice at the top right above; the sizes stay there.
+- On the access page the actions stand at the right of each row: a pencil (name and photo) with a hint on hover, and a "⋯" menu with signs and words for the rest. Chosen from four proposals.
 
 The file list lives in Neon since 2026-12-28 (one gzipped row, `docs/METADATA.md`).
 
