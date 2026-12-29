@@ -4,7 +4,7 @@ import { FavoriteCards } from "@/components/FavoriteCards";
 import { Icon } from "@/components/Icon";
 import { getCatalog } from "@/lib/catalog";
 import { createCollections, mineHref, parseKind } from "@/lib/collections";
-import { favoriteFolders, knownFolders } from "@/lib/favorites";
+import { favoriteFiles, favoriteFolders, knownFiles, knownFolders } from "@/lib/favorites";
 import { query } from "@/lib/db";
 import { requireMember } from "@/lib/member";
 import { CreateCard } from "./create";
@@ -19,7 +19,7 @@ const TABS = [
   [
     "favorite",
     "Любими",
-    "Натиснете сърчицето на папка, албум или плейлист. Любимите стоят тук и най-горе в „Папки“.",
+    "Натиснете сърчицето на снимка, видео, запис, папка, албум или плейлист. Любимите стоят тук и най-горе в „Папки“.",
     ["любимо", "любими"],
   ],
 ] as const;
@@ -30,18 +30,20 @@ export default async function MinePage({ searchParams }: { searchParams: Promise
   const { email } = await requireMember();
   const { tab: asked } = await searchParams;
   const tab = asked === "favorite" ? asked : (parseKind(asked) ?? "album");
-  const [catalog, all, hearts] = await Promise.all([
+  const [catalog, all, hearts, fileHearts] = await Promise.all([
     getCatalog(),
     createCollections(query).all(email),
     favoriteFolders(query, email),
+    favoriteFiles(query, email),
   ]);
   const folders = knownFolders(hearts, catalog);
+  const files = knownFiles(fileHearts, catalog);
   const loved = all.filter((one) => one.favorite);
   const own = all.filter((one) => one.kind === tab);
   const counts = {
     album: all.filter((one) => one.kind === "album").length,
     playlist: all.filter((one) => one.kind === "playlist").length,
-    favorite: folders.length + loved.length,
+    favorite: folders.length + loved.length + files.length,
   };
   const hint = TABS.find(([one]) => one === tab)![2];
 
@@ -70,7 +72,7 @@ export default async function MinePage({ searchParams }: { searchParams: Promise
       <section>
         {!counts[tab] && <p>{hint}</p>}
         {tab === "favorite" ? (
-          <FavoriteCards folders={folders} collections={loved} catalog={catalog} />
+          <FavoriteCards folders={folders} collections={loved} files={files} catalog={catalog} />
         ) : (
           <ul className="cards">
             {own.map((one) => (

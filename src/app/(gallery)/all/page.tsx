@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AudioGroups } from "@/components/AudioGroups";
 import { PhotosCard, VideoCard } from "@/components/Cards";
+import { FileHeart } from "@/components/FileHeart";
 import { Icon } from "@/components/Icon";
 import { PhotoTimeline } from "@/components/PhotoTimeline";
 import { PhotoViewer } from "@/components/PhotoViewer";
@@ -144,6 +145,7 @@ export default async function AllPage({ searchParams }: Props) {
                   <Link href={withType(`/a/${file.id}?f=${file.folder}`, kind)} prefetch={false}>
                     {label}
                   </Link>
+                  <FileHeart id={file.id} name={fileTitle(file.name)} />
                   <PickButton kind="playlist" id={file.id} title={fileTitle(file.name)} />
                 </>
               )}

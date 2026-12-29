@@ -67,15 +67,17 @@ export async function addFiles(kind: string, files: string[], to: { id?: string;
   }
 }
 
-/** A heart put on a folder of the archive or on their own album or playlist, or taken off; false if it was not written. */
+/** A heart put on a folder or a file of the archive or on their own album or playlist, or taken off; false if it was not written. */
 export async function favorite(what: string, id: string, on: boolean): Promise<boolean> {
   const { email } = await requireMember();
   try {
     if (what === "collection") return await collections.favorite(email, String(id), on === true);
-    if (what !== "folder") return false;
+    if (what !== "folder" && what !== "file") return false;
     // One that left the archive can still be taken off.
-    if (on === true && !(await getCatalog())?.folders.some((folder) => folder.id === id)) return false;
-    await createFavorites(query).set(email, String(id), on === true);
+    const catalog = on === true ? await getCatalog() : null;
+    const known: { id: string }[] | undefined = what === "folder" ? catalog?.folders : catalog?.files;
+    if (on === true && !known?.some((one) => one.id === id)) return false;
+    await createFavorites(query).set(what, email, String(id), on === true);
     return true;
   } catch (error) {
     failure(error);

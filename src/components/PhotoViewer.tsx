@@ -5,6 +5,7 @@ import { fileTitle, thumbUrl } from "@/lib/drive/types";
 import { markViewed } from "@/lib/viewed";
 import { toggled } from "@/lib/picking";
 import { AddDialog } from "./AddTo";
+import { FileHeart } from "./FileHeart";
 import { Icon } from "./Icon";
 import { PhotoInfo } from "./PhotoInfo";
 import { PickAll, setPicking, usePicking } from "./Picking";
@@ -158,6 +159,7 @@ export function PhotoViewer({ photos, sections }: Props) {
         onTouchEnd={onTouchEnd}
       >
         <div className="stage">
+          {photo && <FileHeart key={`heart ${photo.id}`} id={photo.id} name={fileTitle(photo.name)} />}
           {photo && (
             <button type="button" className="add" aria-label="Добави в албум" title="Добави в албум" onClick={() => setAdding(photo.id)}>
               <Icon name="plus" />

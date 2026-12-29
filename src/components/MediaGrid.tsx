@@ -11,6 +11,7 @@ import {
 } from "@/lib/drive/types";
 import type { Catalog } from "@/lib/drive/catalog";
 import { FolderCard, VideoCard } from "./Cards";
+import { FileHeart } from "./FileHeart";
 import { Heart } from "./Heart";
 import { Icon } from "./Icon";
 import { PhotoViewer } from "./PhotoViewer";
@@ -76,6 +77,7 @@ function Row({ item, folderId, type }: RowProps) {
   return (
     <>
       <Link href={withType(`/${route}/${item.id}${from}`, type)}>{label}</Link>
+      {item.kind === "audio" && <FileHeart id={item.id} name={fileTitle(item.name)} />}
       {item.kind === "audio" && <PickButton kind="playlist" id={item.id} title={fileTitle(item.name)} />}
     </>
   );

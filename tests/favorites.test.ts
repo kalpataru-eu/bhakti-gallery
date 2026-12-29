@@ -10,7 +10,7 @@ vi.mock("@/lib/member", () => ({
   },
 }));
 vi.mock("@/lib/db", () => ({ query: world.query }));
-vi.mock("@/lib/catalog", () => ({ getCatalog: async () => ({ folders: [{ id: "talks" }], files: [] }) }));
+vi.mock("@/lib/catalog", () => ({ getCatalog: async () => ({ folders: [{ id: "talks" }], files: [{ id: "song" }] }) }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
 const ID = "0b9f6c1e-1111-4222-8333-444455556666";
@@ -33,6 +33,15 @@ it("marks only folders of the archive, and for the sender alone", async () => {
   expect(world.query.mock.calls[0][1]).toEqual(["me@example.org", "talks"]);
   expect(await favorite("folder", "gone", false)).toBe(true);
   expect(world.query.mock.calls[1][0]).toContain("favorite_folders.owner in (");
+});
+
+it("marks a single file of the archive", async () => {
+  expect(await favorite("file", "talks", true)).toBe(false);
+  expect(world.query).not.toHaveBeenCalled();
+  expect(await favorite("file", "song", true)).toBe(true);
+  expect(world.query.mock.calls[0][0]).toContain("into favorite_files");
+  expect(await favorite("file", "gone", false)).toBe(true);
+  expect(world.query.mock.calls[1][0]).toContain("favorite_files.owner in (");
 });
 
 it("marks only an album of their own", async () => {

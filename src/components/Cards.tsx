@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CatalogFile, CatalogFolder } from "@/lib/drive/catalog";
 import { driveViewUrl, fileTitle, thumbUrl, withType, type MediaKind } from "@/lib/drive/types";
+import { FileHeart } from "./FileHeart";
 import { Icon } from "./Icon";
 import { PickButton } from "./Picking";
 
@@ -58,6 +59,7 @@ export function VideoCard({ id, name, note, type }: VideoProps) {
         <span className="name">{fileTitle(name)}</span>
         {note && <span className="note">{note}</span>}
       </Link>
+      <FileHeart id={id} name={fileTitle(name)} />
       <PickButton kind="album" id={id} title={fileTitle(name)} />
     </>
   );
@@ -83,6 +85,7 @@ export function AudioCard({ file, note }: { file: CatalogFile; note: string }) {
       <Link className="card-link film" href={`/a/${file.id}?f=${file.folder}`} prefetch={false}>
         {card}
       </Link>
+      <FileHeart id={file.id} name={fileTitle(file.name)} />
       <PickButton kind="playlist" id={file.id} title={fileTitle(file.name)} />
     </>
   );

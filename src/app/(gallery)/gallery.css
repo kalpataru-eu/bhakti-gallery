@@ -2727,3 +2727,65 @@ body:has(> .picking) {
   color: var(--accent);
   background: var(--soft);
 }
+
+/* Below the header's buttons, which are at the edge on a phone. */
+@media (max-width: 44rem) {
+  .rail {
+    top: 15rem;
+    max-height: calc(100dvh - 21rem);
+    transform: none;
+  }
+}
+
+/* Hearts of single files. */
+.rows li:has(> .heart),
+.tracks li:has(> .heart) {
+  display: flex;
+  align-items: center;
+}
+
+.rows li:has(> .heart) > a,
+.tracks li:has(> .heart) > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.rows .heart,
+.tracks .heart {
+  position: static;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  color: inherit;
+  border: 0;
+}
+
+.rows .heart .icon,
+.tracks .heart .icon {
+  background: none;
+  opacity: 0.55;
+}
+
+.rows .heart[aria-pressed="true"] .icon,
+.tracks .heart[aria-pressed="true"] .icon {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.up-next li > .heart {
+  display: none;
+}
+
+.keep {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.viewer .heart {
+  position: absolute;
+  top: 0.75rem;
+  right: 10.5rem;
+  z-index: 1;
+}

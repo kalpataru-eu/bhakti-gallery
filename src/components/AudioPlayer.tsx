@@ -6,6 +6,7 @@ import { audioUrl, clock, createDeck } from "@/lib/player";
 import { isDone, isLong, sendProgress } from "@/lib/progress";
 import { markViewed } from "@/lib/viewed";
 import { AddButton } from "./AddTo";
+import { FileHeart } from "./FileHeart";
 import { Icon } from "./Icon";
 import { PickAll, PickButton, usePicking } from "./Picking";
 
@@ -249,7 +250,10 @@ export function AudioPlayer({ tracks, start, left, title: heading = "Запис�
             />
           </label>
         </div>
-        {!picking && <AddButton kind="playlist" files={[track.id]} />}
+        <div className="keep">
+          <FileHeart id={track.id} name={title} />
+          {!picking && <AddButton kind="playlist" files={[track.id]} />}
+        </div>
       </section>
       <section className="queue">
         <div className="heading">
@@ -275,6 +279,7 @@ export function AudioPlayer({ tracks, start, left, title: heading = "Запис�
                   {note && <small>{note}</small>}
                 </span>
               </button>
+              <FileHeart id={id} name={fileTitle(name)} />
               <PickButton kind="playlist" id={id} title={fileTitle(name)} />
             </li>
           ))}

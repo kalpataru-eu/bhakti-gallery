@@ -2,16 +2,16 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { FolderShell } from "@/components/FolderShell";
 import { ContinueCards } from "@/components/ContinueCards";
-import { FavoriteCards } from "@/components/FavoriteCards";
+import { FavoriteStrip } from "@/components/FavoriteCards";
 import { LatestCards } from "@/components/LatestCards";
 import { MediaGrid } from "@/components/MediaGrid";
 import { getCatalog } from "@/lib/catalog";
-import { createCollections, type Collection } from "@/lib/collections";
+import { createCollections, mineHref, type Collection } from "@/lib/collections";
 import { query } from "@/lib/db";
 import { latest } from "@/lib/drive/catalog";
 import { getLibrary, ROOT_ID } from "@/lib/drive/client";
 import { parseType, withType } from "@/lib/drive/types";
-import { favoriteFolders, knownFolders } from "@/lib/favorites";
+import { favoriteFiles, favoriteFolders, knownFiles, knownFolders } from "@/lib/favorites";
 import { begun } from "@/lib/progress";
 import { requireMember } from "@/lib/member";
 
@@ -21,6 +21,7 @@ export const maxDuration = 300;
 // Two rows on a wide screen; a phone shows the first four.
 const NEWS = 8;
 const BEGUN = 12;
+const LOVED = 20;
 
 type Props = {
   searchParams: Promise<{ page?: string | string[]; type?: string | string[] }>;
@@ -45,18 +46,22 @@ export default async function RootPage({ searchParams }: Props) {
   if (kind) redirect(withType("/all", kind));
   const listing = await getLibrary().listFolder(ROOT_ID, token);
   if (!listing) notFound();
-  const [catalog, favorites, own, started] = await Promise.all([
+  const [catalog, favorites, own, started, hearts] = await Promise.all([
     getCatalog(),
     favoriteFolders(query, email),
     token ? [] : favoriteCollections(email),
     token ? [] : begun(query, email),
+    token ? [] : favoriteFiles(query, email),
   ]);
   const folders = token ? [] : knownFolders(favorites, catalog);
   const news = catalog && !token ? latest(catalog, NEWS) : [];
-  const loved = own.length + folders.length > 0 && (
+  const lovedFiles = knownFiles(hearts, catalog).slice(0, LOVED);
+  const loved = own.length + folders.length + lovedFiles.length > 0 && (
     <section className="loved">
-      <h2>Любими</h2>
-      <FavoriteCards folders={folders} collections={own} catalog={catalog} />
+      <h2>
+        <Link href={mineHref("favorite")}>Любими ›</Link>
+      </h2>
+      <FavoriteStrip folders={folders} collections={own} files={lovedFiles} catalog={catalog} />
     </section>
   );
   const files = new Map(started.length ? catalog?.files.map((file) => [file.id, file]) : []);

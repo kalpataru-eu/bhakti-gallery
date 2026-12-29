@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { AddButton } from "@/components/AddTo";
 import { VideoCard } from "@/components/Cards";
 import { folderPath } from "@/components/FolderPath";
+import { FileHeart } from "@/components/FileHeart";
 import { FolderShell } from "@/components/FolderShell";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { getCatalog } from "@/lib/catalog";
@@ -36,6 +37,7 @@ export default async function VideoPage({ params, searchParams }: Props) {
       {await folderPath(item.id, type)}
       <div className="heading">
         <h1 className="video-title">{fileTitle(item.name)}</h1>
+        <FileHeart key={`heart ${item.id}`} id={item.id} name={fileTitle(item.name)} />
         <AddButton key={item.id} kind="album" files={[item.id]} />
       </div>
       <div className="watch">
