@@ -67,20 +67,13 @@ function Choice({ name, label, options, sign }: ChoiceProps) {
   );
 }
 
-/** What each page starts with; the buttons on the pages change it for now. */
-export function Settings() {
+/** What each page starts with; most of it can be changed on the pages for now. Grid or list is on trial, for admins. */
+export function Settings({ admin }: { admin: boolean }) {
   return (
     <ul className="settings">
       <li>
         <span>Фон</span>
         <ThemeSwitch labelled />
-      </li>
-      <li>
-        <span>
-          Изглед по подразбиране
-          <small>на снимките, видеата и албумите</small>
-        </span>
-        <Choice name="photos" label="Изглед" options={SHAPES} sign={(value) => <Icon name={value === "list" ? "list" : "grid"} />} />
       </li>
       <li>
         <span>
@@ -96,6 +89,15 @@ export function Settings() {
         </span>
         <Choice name="folders" label="Меню с папките" options={FOLDERS} sign={(value) => <Icon name={value === "shown" ? "panel" : "folded"} />} />
       </li>
+      {admin && (
+        <li>
+          <span>
+            Изглед по подразбиране
+            <small>само за админи; на снимките, видеата и албумите</small>
+          </span>
+          <Choice name="photos" label="Изглед" options={SHAPES} sign={(value) => <Icon name={value === "list" ? "list" : "grid"} />} />
+        </li>
+      )}
     </ul>
   );
 }

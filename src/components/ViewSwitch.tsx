@@ -54,20 +54,12 @@ export const SIZES = [
   ["large", "Големи"],
 ] as const;
 
-/** A plus to make an album, then grid or list, and how large the photos and videos are. */
+/** A plus to make an album, and how large the photos and videos are. */
 export function ViewSwitch() {
-  const [shape, setShape] = useView("photos");
   const [size, setSize] = useView("size");
   return (
     <div className="view">
       <StartPicking />
-      <div role="group" aria-label="Изглед">
-        {SHAPES.map(([value, label]) => (
-          <button key={value} type="button" title={label} aria-label={label} aria-pressed={shape === value} onClick={() => setShape(value)}>
-            <Icon name={value} />
-          </button>
-        ))}
-      </div>
       <div role="group" aria-label="Размер">
         {SIZES.map(([value, label]) => (
           <button key={value} type="button" title={label} aria-label={label} aria-pressed={size === value} onClick={() => setSize(value)}>
