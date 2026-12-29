@@ -97,18 +97,20 @@ export function PickDay({ files, title }: { files: string[]; title: string }) {
   );
 }
 
-/** The plus beside the choice of view: starts choosing for an album. */
-export function StartAlbum() {
+/** The plus beside the choice of view: starts choosing for an album or a playlist. */
+export function StartPicking({ kind = "album" }: { kind?: CollectionKind }) {
   const picking = usePicking();
+  const what = kind === "album" ? "албум" : "плейлист";
   return (
-    <div role="group" className="apart" aria-label="Албум">
+    <div role="group" className="apart" aria-label={what === "албум" ? "Албум" : "Плейлист"}>
       <button
         type="button"
         className="start-album"
-        title="Направи си албум"
-        aria-label="Направи си албум"
+        data-kind={kind}
+        title={`Направи си ${what}`}
+        aria-label={`Направи си ${what}`}
         disabled={!!picking}
-        onClick={() => setPicking({ kind: "album", have: [], files: [] })}
+        onClick={() => setPicking({ kind, have: [], files: [] })}
       >
         <Icon name="plus" />
       </button>
@@ -122,7 +124,7 @@ export function PickAll({ kind, files, what }: { kind: CollectionKind; files: st
   const picking = usePicking(kind);
   if (any && !picking) return null;
   return (
-    <div className={!picking && kind === "album" ? "choose begin" : "choose"}>
+    <div className={picking ? "choose" : "choose begin"} data-kind={kind}>
       <button
         type="button"
         className="soft-button"

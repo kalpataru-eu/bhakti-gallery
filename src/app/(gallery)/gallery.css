@@ -1118,7 +1118,8 @@ a.leave + button.leave::before {
 }
 
 /* The plus above does the same. */
-body:has(.start-album) .choose.begin {
+body:has(.start-album[data-kind="album"]) .choose.begin[data-kind="album"],
+body:has(.start-album[data-kind="playlist"]) .choose.begin[data-kind="playlist"] {
   display: none;
 }
 

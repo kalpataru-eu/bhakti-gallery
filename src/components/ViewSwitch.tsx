@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { changeView, CHOICES, setUsualView, usualView, type ViewChoice, type ViewName } from "@/lib/view";
 import { Icon } from "./Icon";
-import { StartAlbum } from "./Picking";
+import { StartPicking } from "./Picking";
 
 const CHANGED = "viewchange";
 
@@ -60,7 +60,7 @@ export function ViewSwitch() {
   const [size, setSize] = useView("size");
   return (
     <div className="view">
-      <StartAlbum />
+      <StartPicking />
       <div role="group" aria-label="Изглед">
         {SHAPES.map(([value, label]) => (
           <button key={value} type="button" title={label} aria-label={label} aria-pressed={shape === value} onClick={() => setShape(value)}>
