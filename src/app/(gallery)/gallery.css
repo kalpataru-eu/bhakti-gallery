@@ -761,9 +761,104 @@ a.leave + button.leave::before {
   border-bottom: 1px solid var(--line);
 }
 
+/* Beside its buttons on a phone too. */
+.members .about-member {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.members .change-member {
+  width: 100%;
+}
+
+.acts {
+  position: relative;
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+}
+
+.acts > button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0.625rem;
+  cursor: pointer;
+}
+
+.acts > button:hover,
+.acts > button[aria-expanded="true"] {
+  background: var(--soft);
+}
+
+.acts .icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.acts .icon-more {
+  stroke-width: 3.5;
+}
+
+/* What it does, while the mouse is on it. */
+@media (hover: hover) {
+  .acts > button[aria-expanded="false"]:is(:hover, :focus-visible)::after {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.25rem);
+    z-index: 2;
+    padding: 0.25rem 0.625rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    color: var(--background);
+    background: var(--foreground);
+    border-radius: 0.5rem;
+    content: attr(data-tip);
+    pointer-events: none;
+  }
+}
+
+.acts-menu {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  z-index: 5;
+  min-width: 15rem;
+  padding: 0.375rem;
+  background: var(--background);
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 30%);
+}
+
+.acts-menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.acts-menu button:hover {
+  background: var(--soft);
+}
+
 .members .who {
   display: flex;
-  flex: 1 1 20rem;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 0.625rem;

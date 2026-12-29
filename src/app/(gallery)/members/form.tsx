@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useActionState, useState } from "react";
+import { Fragment, useActionState, useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/Icon";
 import type { Person } from "@/lib/members";
 import { add, change, fill, type Reply } from "./actions";
 
@@ -83,11 +84,33 @@ type Props = {
   others: { email: string; label: string }[];
 };
 
-/** One person with what can be done beside the addresses; removing asks once more. */
+/** One person; on the right a pencil and a menu of the rest that can be done. Removing asks once more. */
 export function Member({ person, me, others }: Props) {
   const { id, emails, name, admin, active, photo } = person;
   const [open, setOpen] = useState(false);
   const [doing, setDoing] = useState<"name" | "join" | "remove" | null>(null);
+  const [menu, setMenu] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const outside = (event: Event) => {
+      if (!box.current?.contains(event.target as Node)) setMenu(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMenu(false);
+      more.current?.focus();
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [menu]);
   const [reply, action, busy] = useActionState(async (last: Reply, form: FormData) => {
     const picture = form.get("photo");
     if (picture instanceof File && picture.size) {
@@ -112,121 +135,142 @@ export function Member({ person, me, others }: Props) {
 
   return (
     <>
-      <div className="who">
-        {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- for admins only, never through a shared cache
-          <img className="face" src={`/api/person/${id}`} alt="" loading="lazy" width={44} height={44} />
-        ) : (
-          <span className="face" aria-hidden="true">
-            {who[0].toUpperCase()}
-          </span>
-        )}
-        {name &&
-          (known.length ? (
-            <button type="button" className="member-name" aria-expanded={open} onClick={() => setOpen(!open)}>
-              {name}
-            </button>
+      <div className="about-member">
+        <div className="who">
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- for admins only, never through a shared cache
+            <img className="face" src={`/api/person/${id}`} alt="" loading="lazy" width={44} height={44} />
           ) : (
-            <span className="member-name">{name}</span>
-          ))}
-        {emails.map((email) => (
-          <form key={email} action={action} className="address">
-            <span className={name ? "email" : undefined}>{email}</span>
-            {emails.length > 1 && (
-              <>
-                <input type="hidden" name="email" value={email} />
-                <button type="submit" name="what" value="split" disabled={busy} aria-label={`Отдели ${email}`}>
-                  отдели
-                </button>
-              </>
-            )}
-          </form>
-        ))}
-        {admin ? <strong>админ</strong> : <span className="role">ученик</span>}
-        {!active && <span className="stopped">достъпът е спрян</span>}
-      </div>
-      {(person.phone || person.birthday || initiated) && (
-        <p className="contact">
-          {person.phone && (
-            <span>
-              Телефон: <Phones text={person.phone} />
+            <span className="face" aria-hidden="true">
+              {who[0].toUpperCase()}
             </span>
           )}
-          {person.birthday && <span>Рожден ден: {person.birthday}</span>}
-          {initiated && <span>Посвещение: {initiated}</span>}
-        </p>
-      )}
-      <form action={action} className="change-member">
-        <input type="hidden" name="email" value={emails[0]} />
-        {/* Without keys React would turn the button being pressed into the one
-            that takes its place, and that press would act. */}
-        {doing === "name" && (
-          <Fragment key="name">
-            <input name="name" aria-label={`Име на ${who}`} maxLength={100} autoComplete="off" placeholder="Име" autoFocus defaultValue={name ?? ""} />
-            <label>
-              Снимка <input name="photo" type="file" accept="image/*" />
-            </label>
-            {/* Enter presses the first submit button. */}
-            <button type="submit" name="what" value="name" disabled={busy} className="strong">
-              {busy ? "Записвам…" : "Запази"}
-            </button>
-            {cancel}
-          </Fragment>
+          {name &&
+            (known.length ? (
+              <button type="button" className="member-name" aria-expanded={open} onClick={() => setOpen(!open)}>
+                {name}
+              </button>
+            ) : (
+              <span className="member-name">{name}</span>
+            ))}
+          {emails.map((email) => (
+            <form key={email} action={action} className="address">
+              <span className={name ? "email" : undefined}>{email}</span>
+              {emails.length > 1 && (
+                <>
+                  <input type="hidden" name="email" value={email} />
+                  <button type="submit" name="what" value="split" disabled={busy} aria-label={`Отдели ${email}`}>
+                    отдели
+                  </button>
+                </>
+              )}
+            </form>
+          ))}
+          {admin ? <strong>админ</strong> : <span className="role">ученик</span>}
+          {!active && <span className="stopped">достъпът е спрян</span>}
+        </div>
+        {(person.phone || person.birthday || initiated) && (
+          <p className="contact">
+            {person.phone && (
+              <span>
+                Телефон: <Phones text={person.phone} />
+              </span>
+            )}
+            {person.birthday && <span>Рожден ден: {person.birthday}</span>}
+            {initiated && <span>Посвещение: {initiated}</span>}
+          </p>
         )}
-        {doing === "join" && (
-          <Fragment key="join">
-            <select name="other" aria-label={`С кого да обединя ${who}`} required defaultValue="">
-              <option value="" disabled>
-                Същият човек е и…
-              </option>
-              {others.map(({ email, label }) => (
-                <option key={email} value={email}>
-                  {label}
+      </div>
+      <div className="acts" ref={box}>
+        <button
+          type="button"
+          data-tip={name ? "Промени името и снимката" : "Добави име и снимка"}
+          aria-label={`${name ? "Промени" : "Добави име"}: ${who}`}
+          aria-expanded={doing === "name"}
+          onClick={() => setDoing(doing === "name" ? null : "name")}
+        >
+          <Icon name="pencil" />
+        </button>
+        {(others.length > 0 || !me) && (
+          <button ref={more} type="button" data-tip="Още" aria-label={`Още за ${who}`} aria-expanded={menu} disabled={busy} onClick={() => setMenu(!menu)}>
+            <Icon name="more" />
+          </button>
+        )}
+        {/* Hidden, not taken out: the button that was pressed must still be there to send the form. */}
+        <form action={action} className="acts-menu" hidden={!menu} onClick={(event) => (event.target as Element).closest("button") && setMenu(false)}>
+          <input type="hidden" name="email" value={emails[0]} />
+          {others.length > 0 && (
+            <button type="button" onClick={() => setDoing("join")}>
+              <Icon name="link" />
+              Обедини с друг имейл
+            </button>
+          )}
+          {!me && (
+            <>
+              <button type="submit" name="what" value={admin ? "user" : "admin"}>
+                <Icon name={admin ? "person" : "shield"} />
+                {admin ? "Направи ученик" : "Направи админ"}
+              </button>
+              <button type="submit" name="what" value={active ? "stop" : "start"}>
+                <Icon name={active ? "lock" : "unlock"} />
+                {active ? "Спри достъпа" : "Пусни достъпа"}
+              </button>
+              <button type="button" onClick={() => setDoing("remove")}>
+                <Icon name="bin" />
+                Махни
+              </button>
+            </>
+          )}
+        </form>
+      </div>
+      {doing && (
+        <form action={action} className="change-member">
+          <input type="hidden" name="email" value={emails[0]} />
+          {/* Without keys React would turn the button being pressed into the one
+              that takes its place, and that press would act. */}
+          {doing === "name" && (
+            <Fragment key="name">
+              <input name="name" aria-label={`Име на ${who}`} maxLength={100} autoComplete="off" placeholder="Име" autoFocus defaultValue={name ?? ""} />
+              <label>
+                Снимка <input name="photo" type="file" accept="image/*" />
+              </label>
+              {/* Enter presses the first submit button. */}
+              <button type="submit" name="what" value="name" disabled={busy} className="strong">
+                {busy ? "Записвам…" : "Запази"}
+              </button>
+              {cancel}
+            </Fragment>
+          )}
+          {doing === "join" && (
+            <Fragment key="join">
+              <select name="other" aria-label={`С кого да обединя ${who}`} required defaultValue="">
+                <option value="" disabled>
+                  Същият човек е и…
                 </option>
-              ))}
-            </select>
-            <button type="submit" name="what" value="join" disabled={busy} className="strong">
-              Обедини
-            </button>
-            {cancel}
-          </Fragment>
-        )}
-        {doing === "remove" && (
-          <Fragment key="remove">
-            <span>{emails.length > 1 ? "Да махна ли достъпа на всички имейли?" : "Да махна ли достъпа?"}</span>
-            {/* First, so that a double tap lands here. */}
-            {cancel}
-            <button type="submit" name="what" value="remove" disabled={busy} className="strong">
-              Да, махни
-            </button>
-          </Fragment>
-        )}
-        {!doing && (
-          <Fragment key="choose">
-            <button type="button" onClick={() => setDoing("name")}>
-              {name ? "Промени" : "Добави име"}
-            </button>
-            {others.length > 0 && (
-              <button type="button" onClick={() => setDoing("join")}>
+                {others.map(({ email, label }) => (
+                  <option key={email} value={email}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <button type="submit" name="what" value="join" disabled={busy} className="strong">
                 Обедини
               </button>
-            )}
-            {!me && (
-              <>
-                <button type="submit" name="what" value={admin ? "user" : "admin"} disabled={busy}>
-                  {admin ? "Направи ученик" : "Направи админ"}
-                </button>
-                <button type="submit" name="what" value={active ? "stop" : "start"} disabled={busy}>
-                  {active ? "Спри достъпа" : "Пусни достъпа"}
-                </button>
-                <button type="button" onClick={() => setDoing("remove")}>
-                  Махни
-                </button>
-              </>
-            )}
-          </Fragment>
-        )}
-      </form>
+              {cancel}
+            </Fragment>
+          )}
+          {doing === "remove" && (
+            <Fragment key="remove">
+              <span>{emails.length > 1 ? "Да махна ли достъпа на всички имейли?" : "Да махна ли достъпа?"}</span>
+              {/* First, so that a double tap lands here. */}
+              {cancel}
+              <button type="submit" name="what" value="remove" disabled={busy} className="strong">
+                Да, махни
+              </button>
+            </Fragment>
+          )}
+        </form>
+      )}
       {reply.message && <p role="alert">{reply.message}</p>}
       {open && (
         <dl>
