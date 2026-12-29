@@ -8,6 +8,7 @@ import { VideoPlayer } from "@/components/VideoPlayer";
 import { getCatalog } from "@/lib/catalog";
 import { getLibrary } from "@/lib/drive/client";
 import { fileTitle, parseType } from "@/lib/drive/types";
+import { soundOf } from "@/lib/drive/sound";
 import { upNext } from "@/lib/drive/up-next";
 import { query as ask } from "@/lib/db";
 import { begun, placesOf } from "@/lib/progress";
@@ -30,6 +31,7 @@ export default async function VideoPage({ params, searchParams }: Props) {
   const left = placesOf(all, [item.id]);
   const folder = catalog?.files.find((file) => file.id === item.id)?.folder ?? "";
   const inFolder = (await library.siblings(item.id)).filter((video) => !video.openInDrive);
+  const sound = soundOf(item.id, item.name, catalog);
   const next = upNext(item.id, inFolder, catalog);
 
   return (
@@ -41,7 +43,13 @@ export default async function VideoPage({ params, searchParams }: Props) {
         <AddButton key={item.id} kind="album" files={[item.id]} />
       </div>
       <div className="watch">
-        <VideoPlayer key={item.id} id={item.id} name={item.name} left={left[item.id] ?? 0} />
+        <VideoPlayer
+          key={item.id}
+          id={item.id}
+          name={item.name}
+          left={left[item.id] ?? 0}
+          sound={sound && `/a/${sound.id}?f=${sound.folder}`}
+        />
         {next.length > 0 && (
           <aside className="up-next" aria-label="Други видеа">
             <div>

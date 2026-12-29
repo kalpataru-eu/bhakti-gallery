@@ -2263,6 +2263,7 @@ li > .heart {
   background: #ff8f7c;
 }
 
+.sound,
 .resumed {
   display: flex;
   flex-wrap: wrap;
