@@ -63,11 +63,11 @@ it("finds the pictures of a tab by their row, and takes only pictures", () => {
   expect(pictureType(Buffer.from("<svg"))).toBeUndefined();
 });
 
-it("reads the wanted columns wherever they are, and never the phone or birthday", async () => {
+it("reads the wanted columns wherever they are, and no others", async () => {
   const table = [
-    ["№", "Мобилен телефон", "Духовно име", "и-мейл", "Рожден ден", "Посвещение"],
-    ["1", "0888", " Рада  даси ", "One@Example.org, two@example.org", "1.1", "2020"],
-    ["2", "0889", "Без поща", "няма", "2.2", ""],
+    ["№", "Мобилен телефон", "Духовно име", "и-мейл", "Рожден ден", "Посвещение", "Бележки"],
+    ["1", "0888", " Рада  даси ", "One@Example.org, two@example.org", "1.1", "2020", "лично"],
+    ["2", "0889", "Без поща", "няма", "2.2", "", ""],
   ];
   const asked: string[] = [];
   const api = {
@@ -83,9 +83,9 @@ it("reads the wanted columns wherever they are, and never the phone or birthday"
     },
   } as unknown as sheets_v4.Sheets;
   expect(await readStudents(api, "id", async () => book)).toEqual([
-    { emails: ["one@example.org", "two@example.org"], name: "Рада даси", initiated: "2020", photo: JPEG },
+    { emails: ["one@example.org", "two@example.org"], name: "Рада даси", phone: "0888", birthday: "1.1", initiated: "2020", photo: JPEG },
   ]);
-  expect(asked.sort()).toEqual(["'Бхакти'!C2:C", "'Бхакти'!D2:D", "'Бхакти'!F2:F"]);
+  expect(asked.sort()).toEqual(["B", "C", "D", "E", "F"].map((c) => `'Бхакти'!${c}2:${c}`));
 });
 
 const ID = "0b9f6c1e-1111-4222-8333-444455556666";

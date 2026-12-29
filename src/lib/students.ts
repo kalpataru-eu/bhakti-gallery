@@ -1,12 +1,14 @@
 import { inflateRawSync } from "node:zlib";
 import type { sheets_v4 } from "@googleapis/sheets";
 
-/** The tab with everyone, and its columns by the start of their headings. Phone and birthday are not read. */
+/** The tab with everyone, and its columns by the start of their headings. */
 const TAB = "Бхакти";
 const EMAIL = "и-мейл";
 const HEADINGS = {
   name: "Духовно име",
   civil_name: "Име, фамилия",
+  phone: "Мобилен телефон",
+  birthday: "Рожден ден",
   home: "Местоживеене",
   initiated: "Посвещение",
   second_initiation: "Бр.посвещение",

@@ -45,6 +45,23 @@ const DETAILS = [
   ["work", "Материални дейности"],
 ] as const;
 
+/** The day alone; the cell also names the place and the teacher. */
+const day = (text: string | null) => /\d{1,2}\.\d{1,2}\.\d{4}/.exec(text ?? "")?.[0];
+
+/** Each number in the cell as a link that calls it; the sheet drops the leading zero of some. */
+function Phones({ text }: { text: string }) {
+  return text.split(/([,/;])/).map((part, i) => {
+    const number = part.replace(/[^\d+]/g, "").replace(/^(?=[89]\d{8}$)/, "0");
+    return /^\+?\d{9,15}$/.test(number) ? (
+      <a key={i} className="link" href={`tel:${number}`}>
+        {part.trim()}
+      </a>
+    ) : (
+      <Fragment key={i}>{part} </Fragment>
+    );
+  });
+}
+
 /** A square of 256 points: enough for the circle, and small to send. */
 async function shrink(file: File): Promise<File> {
   const side = 256;
@@ -86,6 +103,7 @@ export function Member({ person, me, others }: Props) {
   }, NOTHING);
   const who = name ?? emails[0];
   const known = DETAILS.filter(([field]) => person[field]);
+  const initiated = day(person.initiated);
   const cancel = (
     <button type="button" onClick={() => setDoing(null)}>
       Отказ
@@ -127,6 +145,17 @@ export function Member({ person, me, others }: Props) {
         {admin ? <strong>админ</strong> : <span className="role">ученик</span>}
         {!active && <span className="stopped">достъпът е спрян</span>}
       </div>
+      {(person.phone || person.birthday || initiated) && (
+        <p className="contact">
+          {person.phone && (
+            <span>
+              Телефон: <Phones text={person.phone} />
+            </span>
+          )}
+          {person.birthday && <span>Рожден ден: {person.birthday}</span>}
+          {initiated && <span>Посвещение: {initiated}</span>}
+        </p>
+      )}
       <form action={action} className="change-member">
         <input type="hidden" name="email" value={emails[0]} />
         {/* Without keys React would turn the button being pressed into the one
