@@ -60,6 +60,12 @@ it("takes the next size when two fingers go apart or together", () => {
   expect(pinched("small", 0.5)).toBe("small");
 });
 
+it("forgets a list chosen while everyone had the button", () => {
+  localStorage.setItem("photos", "list");
+  expect(open()).toEqual({});
+  expect(usualView("photos")).toBe("grid");
+});
+
 it("ignores a choice that does not exist", () => {
   localStorage.setItem("size", "huge");
   expect(usualView("size")).toBe("medium");
