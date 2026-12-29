@@ -57,7 +57,7 @@ so what leaves Public is no longer shown. They belong to an address and are seen
 and by nobody else, admins included. Removing the member removes them.
 
 ## Favourites (built)
-A heart keeps a folder (`favorite_folders`), a single photo, video or recording (`favorite_files`) or an own album or playlist (`collections.favorite_at`) at the top of
+A heart keeps a folder (`favorite_folders`), a single photo, video or recording (`favorite_files`) or an own album or playlist (`collections.favorite_at`) on
 the start page and on the third tab of `/mine` (`src/lib/favorites.ts`). Personal, like the albums. Without the
 database there are no hearts and the pages work as before.
 
