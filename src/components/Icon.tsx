@@ -20,6 +20,7 @@ const PATHS = {
   list: "M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10",
   mine: "M6 3h12v18l-6-5-6 5z",
   plus: "M12 5v14M5 12h14",
+  bin: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
   up: "M6 15l6-6 6 6",
   down: "M6 9l6 6 6-6",
   panel: "M3 5h18v14H3zM9 5v14",

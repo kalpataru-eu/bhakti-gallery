@@ -2109,6 +2109,44 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
   }
 }
 
+li:has(> .bin) {
+  position: relative;
+}
+
+.bin {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  color: #fff;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* The finger gets the whole corner, the eye a small circle. */
+.bin .icon {
+  width: 2rem;
+  height: 2rem;
+  padding: 0.4375rem;
+  background: rgb(0 0 0 / 55%);
+  border-radius: 50%;
+}
+
+.bin:hover .icon {
+  color: #000;
+  background: #ff8f7c;
+}
+
+.sure {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
 .new-card {
   width: 100%;
   padding: 0;

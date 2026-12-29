@@ -6,6 +6,7 @@ import { createCollections, mineHref, parseKind, present, type Collection } from
 import { query } from "@/lib/db";
 import { requireMember } from "@/lib/member";
 import { CreateCard } from "./create";
+import { RemoveButton } from "./remove";
 
 // The list of names is rebuilt after the response, within this limit.
 export const maxDuration = 300;
@@ -40,6 +41,7 @@ export default async function MinePage({ searchParams }: { searchParams: Promise
             {count ? `${count} ${playlist ? (count === 1 ? "запис" : "записа") : count === 1 ? "файл" : "файла"}` : "празен"}
           </span>
         </Link>
+        <RemoveButton id={id} kind={kind} name={name} />
       </li>
     );
   };
