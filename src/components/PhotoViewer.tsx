@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
 import { fileTitle, thumbUrl } from "@/lib/drive/types";
+import { markViewed } from "@/lib/viewed";
 import { toggled } from "@/lib/picking";
 import { AddDialog } from "./AddTo";
 import { Icon } from "./Icon";
@@ -29,6 +30,14 @@ export function PhotoViewer({ photos }: { photos: { id: string; name: string }[]
   const chosen = picking && new Set([...picking.have, ...picking.files]);
   const [adding, setAdding] = useState<string | null>(null);
   const photo = index === null ? undefined : photos[index];
+
+  // Not those only passed on the way to another.
+  const open = photo?.id;
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(() => markViewed(open), 1500);
+    return () => clearTimeout(timer);
+  }, [open]);
 
   const move = (step: number) =>
     setIndex((i) =>

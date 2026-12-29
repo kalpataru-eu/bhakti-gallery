@@ -4,12 +4,14 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { driveViewUrl, fileTitle } from "@/lib/drive/types";
 import { audioUrl, clock, createDeck } from "@/lib/player";
 import { isDone, isLong, sendProgress } from "@/lib/progress";
+import { markViewed } from "@/lib/viewed";
 import { AddButton } from "./AddTo";
 import { Icon } from "./Icon";
 import { PickAll, PickButton, usePicking } from "./Picking";
 
 const SKIP_S = 15;
 const SAVE_EVERY_S = 30;
+const VIEWED_S = 15;
 /** Listened to so far before it counts as begun. */
 const BEGUN_S = 60;
 /** A few words back, to find the thread again. */
@@ -157,6 +159,7 @@ export function AudioPlayer({ tracks, start, left, title: heading = "Запис�
             deck.current?.progressed();
             setTime(currentTarget.currentTime);
             keep(track.id, false);
+            if (!currentTarget.paused && currentTarget.currentTime >= VIEWED_S) markViewed(track.id);
           }}
           onPlay={() => setPlaying(true)}
           onPause={() => {

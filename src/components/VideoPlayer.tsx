@@ -3,10 +3,13 @@
 import { useEffect, useState } from "react";
 import { clock } from "@/lib/player";
 import { sendProgress } from "@/lib/progress";
+import { markViewed } from "@/lib/viewed";
 
 /** Watched so long before it counts as begun. */
 const BEGUN_S = 60;
 const SAVE_EVERY_S = 30;
+/** Opened by mistake and closed at once is not a view. */
+const VIEWED_S = 15;
 /** Go back a little: the place is a guess, and one likes to hear where it was. */
 const BACK_S = 15;
 
@@ -31,6 +34,7 @@ export function VideoPlayer({ id, name, left }: { id: string; name: string; left
       // A computer that slept did not watch.
       if (!document.hidden) watched += Math.min((now - before) / 1000, 2);
       before = now;
+      if (watched >= VIEWED_S) markViewed(id);
       if (watched - saved >= SAVE_EVERY_S) save();
     }, 1000);
     const onHide = () => document.hidden && save();

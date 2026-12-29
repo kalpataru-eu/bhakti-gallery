@@ -67,6 +67,11 @@ database there are no hearts and the pages work as before.
 sight is counted; Drive gives the length and starts from `&t=`. From 95% on, or by the ✕, the row is deleted.
 Videos under 2 minutes and audio under 10 are left out.
 
+## Statistics (built)
+`visits` (who came, when, for how long) and `views` (how many times a file was opened on a day), both filled by
+`/api/pulse` and shown to admins on `/statistics` (`src/lib/statistics.ts`). A view does not say whose it was, and
+must not: members are told so on `/privacy`. "Most popular" for everyone can be read from `views`.
+
 ## Changing tables (built)
 1. Add a file `db/migrations/0001_short_name.sql` (then `0002_…`), starting with the line `-- Up Migration`.
 2. `npm run db:migrate` applies it to your development database (`.env.local`). Check it.
