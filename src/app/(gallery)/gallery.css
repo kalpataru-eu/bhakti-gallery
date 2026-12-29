@@ -2668,3 +2668,62 @@ body:has(> .picking) {
   font-weight: 600;
   opacity: 1;
 }
+
+/* All photos by year and month. */
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-right: 3.5rem;
+}
+
+.timeline .year {
+  margin-top: 1.5rem;
+  font-size: 2rem;
+  line-height: 1.2;
+  scroll-margin-top: 1rem;
+}
+
+.timeline .month {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin-bottom: -0.375rem;
+}
+
+.timeline .month h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+/* The years at the edge, to jump to: the page is long. */
+.rail {
+  position: fixed;
+  top: 50%;
+  right: 0.375rem;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  max-height: 70dvh;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--background) 85%, transparent);
+  border-radius: 0.75rem;
+  transform: translateY(-50%);
+}
+
+.rail a {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 3rem;
+  min-height: 2.5rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  border-radius: 0.5rem;
+}
+
+.rail a:hover {
+  color: var(--accent);
+  background: var(--soft);
+}

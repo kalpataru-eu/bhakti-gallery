@@ -1,10 +1,11 @@
 import { genresOf, type Genre } from "./genre";
 import { FOLDER, kindOf, OPEN_IN_DRIVE } from "./library";
 import { folderKinds, type FolderKinds, type ScanFile } from "./type-index";
+import { takenAt } from "./timeline";
 import { fileTitle, type MediaKind } from "./types";
 import { createVocabulary, plain, splitWords } from "./words";
 
-export type NamedFile = ScanFile & { name: string; createdTime?: string | null };
+export type NamedFile = ScanFile & { name: string; createdTime?: string | null; imageMediaMetadata?: { time?: string | null } | null };
 
 export type CatalogFolder = {
   id: string;
@@ -23,6 +24,8 @@ export type CatalogFile = {
   /** The folder right under the root it is in: its theme. */
   theme?: string;
   year?: number;
+  /** When a photo was taken, "2021-08-17 17:07:55", if the camera noted it. */
+  taken?: string;
   /** When it was put on Drive. */
   added?: string;
   openInDrive?: boolean;
@@ -79,6 +82,8 @@ export function buildCatalog(scan: NamedFile[], rootId: string, builtAt: number)
         queue.push({ id: file.id, theme: at.theme ?? file.id, year });
       } else if (kind !== "folder") {
         const entry: CatalogFile = { id: file.id, name: file.name, kind, folder: at.id, theme: at.theme, year };
+        const taken = kind === "photo" && takenAt(file.imageMediaMetadata?.time);
+        if (taken) entry.taken = taken;
         if (file.createdTime) entry.added = file.createdTime;
         if (OPEN_IN_DRIVE.has(file.mimeType)) entry.openInDrive = true;
         files.push(entry);

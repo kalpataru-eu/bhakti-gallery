@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent, type TouchEvent } from "react";
 import { fileTitle, thumbUrl } from "@/lib/drive/types";
 import { markViewed } from "@/lib/viewed";
 import { toggled } from "@/lib/picking";
@@ -17,7 +17,25 @@ export function swipeStep(dx: number, dy: number): -1 | 0 | 1 {
   return dx < 0 ? 1 : -1;
 }
 
-export function PhotoViewer({ photos }: { photos: { id: string; name: string }[] }) {
+const RETRIES = 3;
+
+/** Google refuses some when many are asked for at once; a little later it gives them. */
+function tryAgain({ currentTarget: img }: SyntheticEvent<HTMLImageElement>) {
+  const tries = Number(img.dataset.tries ?? 0);
+  if (tries >= RETRIES) return;
+  img.dataset.tries = String(tries + 1);
+  setTimeout(() => {
+    const { src } = img;
+    img.src = src;
+  }, (tries + 1) * 1500 + Math.random() * 1500);
+}
+
+/** The next `count` photos under a heading; the first of a year carries it too. */
+export type PhotoSection = { key: string; year?: { id: string; label: string }; title?: string; count: number };
+
+type Props = { photos: { id: string; name: string }[]; sections?: PhotoSection[] };
+
+export function PhotoViewer({ photos, sections }: Props) {
   // A modal <dialog> brings Esc, the focus trap and focus return with it.
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -66,11 +84,11 @@ export function PhotoViewer({ photos }: { photos: { id: string; name: string }[]
     move(swipeStep(end.clientX - start.x, end.clientY - start.y));
   }
 
-  return (
-    <>
-      <PickAll kind="album" files={photos.map(({ id }) => id)} what="снимки" />
+  const grid = (from: number, count: number) => (
       <ul className="photos sized">
-        {photos.map(({ id, name }, i) => (
+        {photos.slice(from, from + count).map(({ id, name }, at) => {
+          const i = from + at;
+          return (
           <li key={id}>
             <button
               type="button"
@@ -91,6 +109,7 @@ export function PhotoViewer({ photos }: { photos: { id: string; name: string }[]
                 alt={name}
                 loading="lazy"
                 referrerPolicy="no-referrer"
+                onError={tryAgain}
               />
               {/* Seen in the list only; the picture already says it. */}
               <span className="name" aria-hidden="true">
@@ -98,8 +117,34 @@ export function PhotoViewer({ photos }: { photos: { id: string; name: string }[]
               </span>
             </button>
           </li>
-        ))}
+          );
+        })}
       </ul>
+  );
+  const starts = (sections ?? []).map((_, i) => sections!.slice(0, i).reduce((sum, { count }) => sum + count, 0));
+
+  return (
+    <>
+      {/* While choosing, each month has its own. */}
+      {!(sections && picking) && <PickAll kind="album" files={photos.map(({ id }) => id)} what="снимки" />}
+      {sections
+        ? sections.map(({ key, year, title, count }, i) => (
+            <Fragment key={key}>
+              {year && (
+                <h2 className="year" id={year.id}>
+                  {year.label}
+                </h2>
+              )}
+              <div className="month">
+                {title && <h3>{title}</h3>}
+                {picking && (
+                  <PickAll kind="album" files={photos.slice(starts[i], starts[i] + count).map(({ id }) => id)} what="снимки" />
+                )}
+              </div>
+              {grid(starts[i], count)}
+            </Fragment>
+          ))
+        : grid(0, photos.length)}
       <dialog
         ref={dialog}
         className="viewer"

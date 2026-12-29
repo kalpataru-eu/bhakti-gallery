@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AudioGroups } from "@/components/AudioGroups";
 import { PhotosCard, VideoCard } from "@/components/Cards";
 import { Icon } from "@/components/Icon";
+import { PhotoTimeline } from "@/components/PhotoTimeline";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { PickAll, PickButton } from "@/components/Picking";
 import { SidePanel } from "@/components/SidePanel";
@@ -42,6 +43,8 @@ export default async function AllPage({ searchParams }: Props) {
   }
 
   const kind = parseType(one("type"));
+  // Photos all together by the time they were taken, instead of by folder.
+  const byYear = kind === "photo" && one("by") === "year";
   const words = one("q").slice(0, 200);
   const themeId = one("theme");
   const names = new Map(catalog.folders.map((folder) => [folder.id, folder.name.trim()]));
@@ -64,11 +67,12 @@ export default async function AllPage({ searchParams }: Props) {
   const pages = Math.max(1, Math.ceil(cards / PER_PAGE));
   const page = Math.min(Math.max(1, Math.trunc(Number(one("page"))) || 1), pages);
 
-  type Change = { type?: string; theme?: string; year?: string; genre?: string; page?: string };
+  type Change = { type?: string; theme?: string; year?: string; genre?: string; page?: string; by?: string };
   const href = (change: Change) => {
     const next = new URLSearchParams();
-    const all = { q: words, type: kind, theme, year: year && String(year), genre, ...change };
+    const all = { q: words, type: kind, theme, year: year && String(year), genre, by: byYear ? "year" : undefined, ...change };
     if (all.type === "photo") all.genre = undefined;
+    else all.by = undefined;
     for (const [name, value] of Object.entries(all)) if (value) next.set(name, value);
     return `/all?${next}`;
   };
@@ -160,6 +164,33 @@ export default async function AllPage({ searchParams }: Props) {
   const total = found.kinds.photo + found.kinds.video + found.kinds.audio;
   const heading = words ? `Намерено за „${words}“` : kind ? TITLES[kind] : "Всичко в архива";
 
+  const photoViews = kind === "photo" && (
+    <ul className="filter" aria-label="Подредба">
+      {(["", "year"] as const).map((by) => (
+        <li key={by}>
+          <Link
+            href={href({ by: by || undefined, page: undefined, year: by || !year ? undefined : String(year) })}
+            aria-current={byYear === (by === "year") ? "page" : undefined}
+          >
+            {by ? "По години" : "По папки"}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+  if (byYear) {
+    return (
+      <div className="timeline">
+        <div className="heading">
+          <h1>{heading}</h1>
+          <ViewSwitch />
+        </div>
+        {photoViews}
+        <PhotoTimeline key={`${words} ${theme}`} catalog={catalog} photos={found.files} />
+      </div>
+    );
+  }
+
   return (
     <div className="shell">
       <SidePanel key={theme} label="Теми" now={theme ? names.get(theme)! : "всички"}>
@@ -189,6 +220,7 @@ export default async function AllPage({ searchParams }: Props) {
             Няма „{typed}“. Показано е за <strong>„{near}“</strong>.
           </p>
         ))}
+        {photoViews}
         {kind === "audio" ? (
           <AudioGroups
             now={genre}
