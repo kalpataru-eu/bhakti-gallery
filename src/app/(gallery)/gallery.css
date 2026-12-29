@@ -1778,6 +1778,11 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
   background: var(--accent);
 }
 
+/* Else the rule for every button takes its colour away. */
+.buttons .main:hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--foreground));
+}
+
 .buttons .main .icon {
   width: 2.25rem;
   height: 2.25rem;
@@ -2210,7 +2215,7 @@ li > .heart {
   width: 2rem;
   height: 2rem;
   padding: 0.4375rem;
-  background: rgb(0 0 0 / 55%);
+  background: rgb(0 0 0 / 70%);
   border-radius: 50%;
 }
 
@@ -2833,9 +2838,11 @@ body:has(> .picking) {
 .rows .heart .icon,
 .tracks .heart .icon {
   background: none;
-  opacity: 0.55;
+  opacity: 0.75;
 }
 
+.rows .heart:hover .icon,
+.tracks .heart:hover .icon,
 .rows .heart[aria-pressed="true"] .icon,
 .tracks .heart[aria-pressed="true"] .icon {
   color: var(--accent);
