@@ -3,10 +3,13 @@ import { AddButton } from "@/components/AddTo";
 import { VideoCard } from "@/components/Cards";
 import { folderPath } from "@/components/FolderPath";
 import { FolderShell } from "@/components/FolderShell";
+import { VideoPlayer } from "@/components/VideoPlayer";
 import { getCatalog } from "@/lib/catalog";
 import { getLibrary } from "@/lib/drive/client";
 import { fileTitle, parseType } from "@/lib/drive/types";
 import { upNext } from "@/lib/drive/up-next";
+import { query as ask } from "@/lib/db";
+import { begun, placesOf } from "@/lib/progress";
 import { requireMember } from "@/lib/member";
 
 type Props = {
@@ -16,13 +19,14 @@ type Props = {
 
 // No loading.tsx above this page: a streamed response cannot answer 404.
 export default async function VideoPage({ params, searchParams }: Props) {
-  await requireMember();
+  const { email } = await requireMember();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const type = parseType(query.type);
   const library = getLibrary();
   const item = await library.getItem(id);
   if (item?.kind !== "video") notFound();
-  const catalog = await getCatalog();
+  const [catalog, all] = await Promise.all([getCatalog(), begun(ask, email)]);
+  const left = placesOf(all, [item.id]);
   const folder = catalog?.files.find((file) => file.id === item.id)?.folder ?? "";
   const inFolder = (await library.siblings(item.id)).filter((video) => !video.openInDrive);
   const next = upNext(item.id, inFolder, catalog);
@@ -35,18 +39,7 @@ export default async function VideoPage({ params, searchParams }: Props) {
         <AddButton key={item.id} kind="album" files={[item.id]} />
       </div>
       <div className="watch">
-        {/* The ring turns behind the player and is covered once Drive has drawn it. */}
-        <div className="video">
-          <iframe
-            // Another video is another frame: a changed address would add a step to "back".
-            key={item.id}
-            // Play was pressed on the way here. Opened by its address, the browser waits for a press.
-            src={`https://drive.google.com/file/d/${encodeURIComponent(item.id)}/preview?autoplay=1`}
-            title={item.name}
-            allow="autoplay; fullscreen"
-            allowFullScreen
-          />
-        </div>
+        <VideoPlayer key={item.id} id={item.id} name={item.name} left={left[item.id] ?? 0} />
         {next.length > 0 && (
           <aside className="up-next" aria-label="Други видеа">
             <div>

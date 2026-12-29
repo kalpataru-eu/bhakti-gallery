@@ -37,6 +37,8 @@ export function createDeck(
   ids: string[],
   url: (id: string) => string,
   onChange: (index: number, failed: boolean) => void,
+  /** Where a recording was left the last time, if it was. */
+  leftAt: (id: string) => number | undefined = () => undefined,
 ) {
   let index = 0;
   // Where the one retry started from; null while it is still unspent.
@@ -51,7 +53,7 @@ export function createDeck(
     if (to < 0 || to >= ids.length) return;
     index = to;
     retriedAt = null;
-    resume = null;
+    resume = leftAt(ids[to]) || null;
     audio.src = url(ids[to]);
     onChange(index, false);
     if (start) play();
@@ -66,7 +68,9 @@ export function createDeck(
     error() {
       if (retriedAt !== null) return onChange(index, true);
       const { currentTime, paused } = audio;
-      retriedAt = resume = currentTime;
+      retriedAt = currentTime;
+      // Before the metadata is in, the place to start from is still ahead.
+      resume = currentTime || resume;
       audio.load();
       if (!paused) play();
     },

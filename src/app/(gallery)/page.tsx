@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { FolderShell } from "@/components/FolderShell";
+import { ContinueCards } from "@/components/ContinueCards";
 import { FavoriteCards } from "@/components/FavoriteCards";
 import { LatestCards } from "@/components/LatestCards";
 import { MediaGrid } from "@/components/MediaGrid";
@@ -11,6 +12,7 @@ import { latest } from "@/lib/drive/catalog";
 import { getLibrary, ROOT_ID } from "@/lib/drive/client";
 import { parseType, withType } from "@/lib/drive/types";
 import { favoriteFolders, knownFolders } from "@/lib/favorites";
+import { begun } from "@/lib/progress";
 import { requireMember } from "@/lib/member";
 
 // The folder index is rebuilt after the response, within this limit.
@@ -18,6 +20,7 @@ export const maxDuration = 300;
 
 // Two rows on a wide screen; a phone shows the first four.
 const NEWS = 8;
+const BEGUN = 12;
 
 type Props = {
   searchParams: Promise<{ page?: string | string[]; type?: string | string[] }>;
@@ -42,10 +45,11 @@ export default async function RootPage({ searchParams }: Props) {
   if (kind) redirect(withType("/all", kind));
   const listing = await getLibrary().listFolder(ROOT_ID, token);
   if (!listing) notFound();
-  const [catalog, favorites, own] = await Promise.all([
+  const [catalog, favorites, own, started] = await Promise.all([
     getCatalog(),
     favoriteFolders(query, email),
     token ? [] : favoriteCollections(email),
+    token ? [] : begun(query, email),
   ]);
   const folders = token ? [] : knownFolders(favorites, catalog);
   const news = catalog && !token ? latest(catalog, NEWS) : [];
@@ -53,6 +57,19 @@ export default async function RootPage({ searchParams }: Props) {
     <section className="loved">
       <h2>Любими</h2>
       <FavoriteCards folders={folders} collections={own} catalog={catalog} />
+    </section>
+  );
+  const files = new Map(started.length ? catalog?.files.map((file) => [file.id, file]) : []);
+  const unfinished = started
+    .flatMap((one) => {
+      const of = files.get(one.file);
+      return of ? [{ ...one, of }] : [];
+    })
+    .slice(0, BEGUN);
+  const strip = unfinished.length > 0 && (
+    <section className="loved">
+      <h2>Продължи</h2>
+      <ContinueCards entries={unfinished} />
     </section>
   );
   const latestCards = catalog && news.length > 0 && (
@@ -64,9 +81,10 @@ export default async function RootPage({ searchParams }: Props) {
       </Link>
     </section>
   );
-  const lead = (loved || latestCards) && (
+  const lead = (loved || strip || latestCards) && (
     <>
       {loved}
+      {strip}
       {latestCards}
     </>
   );

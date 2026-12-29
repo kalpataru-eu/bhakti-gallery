@@ -360,7 +360,7 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
   gap: 1.25rem;
 }
 
-.watch .video:only-child {
+.watch .player:only-child {
   grid-column: 1 / -1;
 }
 
@@ -2156,6 +2156,50 @@ li > .heart {
 
 .loved {
   margin-bottom: 1.5rem;
+}
+
+.strip {
+  display: flex;
+  gap: 1rem;
+  padding-bottom: 0.5rem;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x proximity;
+}
+
+.strip li {
+  flex: 0 0 min(15rem, 44%);
+  scroll-snap-align: start;
+}
+
+.strip .name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.done {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 0.3125rem;
+  background: rgb(0 0 0 / 60%);
+}
+
+.done > span {
+  display: block;
+  height: 100%;
+  background: #ff8f7c;
+}
+
+.resumed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.75rem;
 }
 
 .loved h2 {

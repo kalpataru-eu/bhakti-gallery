@@ -3,6 +3,8 @@ import { AudioPlayer } from "@/components/AudioPlayer";
 import { folderPath } from "@/components/FolderPath";
 import { getLibrary } from "@/lib/drive/client";
 import { driveViewUrl, parseType } from "@/lib/drive/types";
+import { begun, placesOf } from "@/lib/progress";
+import { query } from "@/lib/db";
 import { requireMember } from "@/lib/member";
 
 // No loading.tsx above this page: a streamed response cannot answer 404.
@@ -13,7 +15,7 @@ type Props = {
 };
 
 export default async function AudioPage({ params, searchParams }: Props) {
-  await requireMember();
+  const { email } = await requireMember();
   const [{ id }, { f, type }] = await Promise.all([params, searchParams]);
   const from = typeof f === "string" ? f : undefined;
   const library = getLibrary();
@@ -37,12 +39,15 @@ export default async function AudioPage({ params, searchParams }: Props) {
   // A shortcut's address is not its target's id, which the list holds.
   const start = tracks.findIndex((track) => track.id === item.id);
 
+  const left = placesOf(await begun(query, email), [item.id, ...tracks.map((track) => track.id)]);
+
   const player = (
     <AudioPlayer
       // Another address is another list: start the player afresh.
       key={`${item.id} ${from ?? ""}`}
       tracks={start < 0 ? [{ id: item.id, name: item.name }] : tracks}
       start={Math.max(start, 0)}
+      left={left}
     />
   );
   const path = await folderPath(item.id, parseType(type));

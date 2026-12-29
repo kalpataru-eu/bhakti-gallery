@@ -61,6 +61,12 @@ A heart keeps a folder (`favorite_folders`) or an own album or playlist (`collec
 the start page and on the third tab of `/mine` (`src/lib/favorites.ts`). Personal, like the albums. Without the
 database there are no hearts and the pages work as before.
 
+## Begun and not finished (built)
+`progress` says where a member left a video or a recording (`src/lib/progress.ts`, `/api/progress`): the strip
+"Продължи" on the start page. Audio is exact. Drive's player tells nothing, so for a video the time its page was in
+sight is counted; Drive gives the length and starts from `&t=`. From 95% on, or by the ✕, the row is deleted.
+Videos under 2 minutes and audio under 10 are left out.
+
 ## Changing tables (built)
 1. Add a file `db/migrations/0001_short_name.sql` (then `0002_…`), starting with the line `-- Up Migration`.
 2. `npm run db:migrate` applies it to your development database (`.env.local`). Check it.
