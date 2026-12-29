@@ -2027,9 +2027,9 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
 
 .mine-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 0.75rem;
-  max-width: 40rem;
+  max-width: 54rem;
   list-style: none;
 }
 
@@ -2090,9 +2090,15 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
 }
 
 @media (max-width: 30rem) {
-  .mine-tabs a {
+  .mine-tabs {
     gap: 0.5rem;
-    padding: 0.5rem;
+  }
+
+  .mine-tabs a {
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 0.625rem 0.25rem;
+    text-align: center;
   }
 
   .mine-tabs .sign {
@@ -2107,6 +2113,53 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
   .mine-tabs small {
     font-size: 0.8125rem;
   }
+}
+
+li:has(> .heart) {
+  position: relative;
+}
+
+.heart {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  color: #fff;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+li > .heart {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.heart .icon {
+  width: 2rem;
+  height: 2rem;
+  padding: 0.4375rem;
+  background: rgb(0 0 0 / 55%);
+  border-radius: 50%;
+}
+
+.heart[aria-pressed="true"] .icon {
+  color: #ff8f7c;
+  fill: currentColor;
+}
+
+.heart:hover .icon {
+  color: #ff8f7c;
+}
+
+.loved {
+  margin-bottom: 1.5rem;
+}
+
+.loved h2 {
+  margin-bottom: 0.75rem;
 }
 
 li:has(> .bin) {

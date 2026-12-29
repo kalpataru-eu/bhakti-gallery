@@ -56,6 +56,11 @@ playlist audio. Only Drive ids are kept: names, and whether a file is still in t
 so what leaves Public is no longer shown. They belong to an address and are seen by all addresses of that person,
 and by nobody else, admins included. Removing the member removes them.
 
+## Favourites (built)
+A heart keeps a folder (`favorite_folders`) or an own album or playlist (`collections.favorite_at`) at the top of
+the start page and on the third tab of `/mine` (`src/lib/favorites.ts`). Personal, like the albums. Without the
+database there are no hearts and the pages work as before.
+
 ## Changing tables (built)
 1. Add a file `db/migrations/0001_short_name.sql` (then `0002_…`), starting with the line `-- Up Migration`.
 2. `npm run db:migrate` applies it to your development database (`.env.local`). Check it.

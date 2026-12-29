@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { FolderShell } from "@/components/FolderShell";
+import { FavoriteCards } from "@/components/FavoriteCards";
 import { LatestCards } from "@/components/LatestCards";
 import { MediaGrid } from "@/components/MediaGrid";
 import { getCatalog } from "@/lib/catalog";
+import { createCollections, type Collection } from "@/lib/collections";
+import { query } from "@/lib/db";
 import { latest } from "@/lib/drive/catalog";
 import { getLibrary, ROOT_ID } from "@/lib/drive/client";
 import { parseType, withType } from "@/lib/drive/types";
+import { favoriteFolders, knownFolders } from "@/lib/favorites";
 import { requireMember } from "@/lib/member";
 
 // The folder index is rebuilt after the response, within this limit.
@@ -19,8 +23,18 @@ type Props = {
   searchParams: Promise<{ page?: string | string[]; type?: string | string[] }>;
 };
 
+/** Without the database the start page is shown without them. */
+async function favoriteCollections(email: string): Promise<Collection[]> {
+  try {
+    return (await createCollections(query).all(email)).filter((one) => one.favorite);
+  } catch (error) {
+    console.error("favorites: could not read", (error as Error).name);
+    return [];
+  }
+}
+
 export default async function RootPage({ searchParams }: Props) {
-  await requireMember();
+  const { email } = await requireMember();
   const { page, type } = await searchParams;
   const token = typeof page === "string" ? page : undefined;
   // A type has its own start, across the folders.
@@ -28,9 +42,20 @@ export default async function RootPage({ searchParams }: Props) {
   if (kind) redirect(withType("/all", kind));
   const listing = await getLibrary().listFolder(ROOT_ID, token);
   if (!listing) notFound();
-  const catalog = await getCatalog();
+  const [catalog, favorites, own] = await Promise.all([
+    getCatalog(),
+    favoriteFolders(query, email),
+    token ? [] : favoriteCollections(email),
+  ]);
+  const folders = token ? [] : knownFolders(favorites, catalog);
   const news = catalog && !token ? latest(catalog, NEWS) : [];
-  const lead = catalog && news.length > 0 && (
+  const loved = own.length + folders.length > 0 && (
+    <section className="loved">
+      <h2>Любими</h2>
+      <FavoriteCards folders={folders} collections={own} catalog={catalog} />
+    </section>
+  );
+  const latestCards = catalog && news.length > 0 && (
     <section className="news">
       <h2>Най-нови</h2>
       <LatestCards catalog={catalog} entries={news} />
@@ -39,9 +64,15 @@ export default async function RootPage({ searchParams }: Props) {
       </Link>
     </section>
   );
+  const lead = (loved || latestCards) && (
+    <>
+      {loved}
+      {latestCards}
+    </>
+  );
   return (
     <FolderShell catalog={catalog} current={ROOT_ID}>
-      <MediaGrid {...listing} path="/" page={token} catalog={catalog} lead={lead} />
+      <MediaGrid {...listing} path="/" page={token} catalog={catalog} favorites={favorites} lead={lead} />
     </FolderShell>
   );
 }

@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { Thumb } from "@/components/Cards";
+import { CollectionCard } from "@/components/CollectionCard";
+import { FavoriteCards } from "@/components/FavoriteCards";
 import { Icon } from "@/components/Icon";
 import { getCatalog } from "@/lib/catalog";
-import { createCollections, mineHref, parseKind, present, type Collection } from "@/lib/collections";
+import { createCollections, mineHref, parseKind } from "@/lib/collections";
+import { favoriteFolders, knownFolders } from "@/lib/favorites";
 import { query } from "@/lib/db";
 import { requireMember } from "@/lib/member";
 import { CreateCard } from "./create";
@@ -14,37 +16,34 @@ export const maxDuration = 300;
 const TABS = [
   ["album", "Албуми", "Събирайте на едно място снимки и видеа от архива.", ["албум", "албума"]],
   ["playlist", "Плейлисти", "Подредете записи, които да се пускат един след друг.", ["плейлист", "плейлиста"]],
+  [
+    "favorite",
+    "Любими",
+    "Натиснете сърчицето на папка, албум или плейлист. Любимите стоят тук и най-горе в „Папки“.",
+    ["любимо", "любими"],
+  ],
 ] as const;
+const SIGNS = { album: "photo", playlist: "audio", favorite: "heart" } as const;
 
 /** A member's own albums and playlists; nobody else sees them. */
 export default async function MinePage({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
   const { email } = await requireMember();
-  const kind = parseKind((await searchParams).tab) ?? "album";
-  const [catalog, all] = await Promise.all([getCatalog(), createCollections(query).all(email)]);
-
-  const own = all.filter((one) => one.kind === kind);
-  const hint = TABS.find(([one]) => one === kind)![2];
-
-  const card = ({ id, kind, name, files }: Collection) => {
-    const here = catalog ? present(kind, files, catalog) : [];
-    const count = catalog ? here.length : files.length;
-    const playlist = kind === "playlist";
-    return (
-      <li key={id}>
-        <Link className="card-link folder" href={`/mine/${id}`}>
-          <span className="cover">
-            <Icon name={playlist ? "audio" : "photo"} />
-            {!playlist && here[0] && <Thumb id={here[0].id} />}
-          </span>
-          <span className="name">{name}</span>
-          <span className="counts">
-            {count ? `${count} ${playlist ? (count === 1 ? "запис" : "записа") : count === 1 ? "файл" : "файла"}` : "празен"}
-          </span>
-        </Link>
-        <RemoveButton id={id} kind={kind} name={name} />
-      </li>
-    );
+  const { tab: asked } = await searchParams;
+  const tab = asked === "favorite" ? asked : (parseKind(asked) ?? "album");
+  const [catalog, all, hearts] = await Promise.all([
+    getCatalog(),
+    createCollections(query).all(email),
+    favoriteFolders(query, email),
+  ]);
+  const folders = knownFolders(hearts, catalog);
+  const loved = all.filter((one) => one.favorite);
+  const own = all.filter((one) => one.kind === tab);
+  const counts = {
+    album: all.filter((one) => one.kind === "album").length,
+    playlist: all.filter((one) => one.kind === "playlist").length,
+    favorite: folders.length + loved.length,
   };
+  const hint = TABS.find(([one]) => one === tab)![2];
 
   return (
     <div className="mine">
@@ -52,12 +51,12 @@ export default async function MinePage({ searchParams }: { searchParams: Promise
       <p>Виждате ги само вие.</p>
       <ul className="mine-tabs" aria-label="Моите">
         {TABS.map(([one, title, , words]) => {
-          const count = all.filter((each) => each.kind === one).length;
+          const count = counts[one];
           return (
             <li key={one}>
-              <Link href={mineHref(one)} aria-current={one === kind ? "page" : undefined}>
+              <Link href={mineHref(one)} aria-current={one === tab ? "page" : undefined}>
                 <span className="sign">
-                  <Icon name={one === "playlist" ? "audio" : "photo"} />
+                  <Icon name={SIGNS[one]} />
                 </span>
                 <span>
                   <strong>{title}</strong>
@@ -69,14 +68,23 @@ export default async function MinePage({ searchParams }: { searchParams: Promise
         })}
       </ul>
       <section>
-        {!own.length && <p>{hint}</p>}
-        <ul className="cards">
-          {own.map(card)}
-          {/* Keyed, so that a half-typed name does not move to the other tab. */}
-          <li key={`new-${kind}`}>
-            <CreateCard kind={kind} />
-          </li>
-        </ul>
+        {!counts[tab] && <p>{hint}</p>}
+        {tab === "favorite" ? (
+          <FavoriteCards folders={folders} collections={loved} catalog={catalog} />
+        ) : (
+          <ul className="cards">
+            {own.map((one) => (
+              <li key={one.id}>
+                <CollectionCard collection={one} catalog={catalog} />
+                <RemoveButton id={one.id} kind={one.kind} name={one.name} />
+              </li>
+            ))}
+            {/* Keyed, so that a half-typed name does not move to the other tab. */}
+            <li key={`new-${tab}`}>
+              <CreateCard kind={tab} />
+            </li>
+          </ul>
+        )}
       </section>
     </div>
   );

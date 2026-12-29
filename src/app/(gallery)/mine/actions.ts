@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getCatalog } from "@/lib/catalog";
 import { createCollections, MAX_FILES, MAX_NAME, mineHref, parseKind, present } from "@/lib/collections";
 import { query } from "@/lib/db";
+import { createFavorites } from "@/lib/favorites";
 import { requireMember } from "@/lib/member";
 
 export type Reply = { message: string; failed?: boolean };
@@ -63,6 +64,22 @@ export async function addFiles(kind: string, files: string[], to: { id?: string;
     return { message: added === 1 ? "Добавено." : `Добавени: ${added}.` };
   } catch (error) {
     return failure(error);
+  }
+}
+
+/** A heart put on a folder of the archive or on their own album or playlist, or taken off; false if it was not written. */
+export async function favorite(what: string, id: string, on: boolean): Promise<boolean> {
+  const { email } = await requireMember();
+  try {
+    if (what === "collection") return await collections.favorite(email, String(id), on === true);
+    if (what !== "folder") return false;
+    // One that left the archive can still be taken off.
+    if (on === true && !(await getCatalog())?.folders.some((folder) => folder.id === id)) return false;
+    await createFavorites(query).set(email, String(id), on === true);
+    return true;
+  } catch (error) {
+    failure(error);
+    return false;
   }
 }
 
