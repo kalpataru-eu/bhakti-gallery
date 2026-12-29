@@ -86,11 +86,11 @@ export default async function RootPage({ searchParams }: Props) {
       </Link>
     </section>
   );
-  const lead = (loved || strip || latestCards) && (
+  const lead = (strip || latestCards || loved) && (
     <>
-      {loved}
       {strip}
       {latestCards}
+      {loved}
     </>
   );
   return (

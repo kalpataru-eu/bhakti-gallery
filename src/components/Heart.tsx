@@ -7,7 +7,7 @@ import { Icon } from "./Icon";
 
 type Props = { what: "folder" | "collection"; id: string; name: string; on: boolean };
 
-/** Keeps a folder, album or playlist at the top of the start page. */
+/** Keeps a folder, album or playlist among the favourites, also shown on the start page. */
 export function Heart({ what, id, name, on }: Props) {
   const router = useRouter();
   const [shown, show] = useOptimistic(on);
