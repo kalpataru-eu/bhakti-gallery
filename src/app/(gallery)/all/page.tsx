@@ -184,6 +184,11 @@ export default async function AllPage({ searchParams }: Props) {
           <h1>{heading}</h1>
           {(kind === "photo" || kind === "video") && cards > 0 && <ViewSwitch />}
         </div>
+        {found.instead.map(([typed, near]) => (
+          <p key={typed}>
+            Няма „{typed}“. Показано е за <strong>„{near}“</strong>.
+          </p>
+        ))}
         {kind === "audio" ? (
           <AudioGroups
             now={genre}
