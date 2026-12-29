@@ -11,9 +11,13 @@ const lettering = Montserrat({
   variable: "--font-brand",
 });
 
+const local = process.env.NODE_ENV === "development";
+
 export const metadata: Metadata = {
   title: "Бхакти архив",
   description: "Снимки, видео и аудио от Бхакти архива",
+  // Red in the tab of the live site, blue in that of a developer's copy.
+  icons: { icon: local ? "/tab-test.png" : "/tab.png", apple: local ? "/test-192.png" : "/apple-icon.png" },
   robots: { index: false, follow: false },
 };
 
@@ -26,7 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         {/* A developer's copy says so on every page, sign-in included. */}
-        {process.env.NODE_ENV === "development" && <div className="test-bar">ТЕСТ · пробно приложение</div>}
+        {local && <div className="test-bar">ТЕСТ · пробно приложение</div>}
         {children}
       </body>
     </html>
