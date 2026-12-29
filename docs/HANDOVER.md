@@ -7,7 +7,7 @@ Live and working since 2026-12-28 (PR 13): Google and emailed-link sign-in for m
 views by theme and year, search, newest uploads, audio as bhajans, lectures and books, photo viewer, Drive's
 video player, audio player with play-next, installable on a phone. Merges to `main` deploy.
 
-Since then, up to 1.21.1 (2026-12-29): own albums, playlists and hearts; begun videos and recordings; statistics; a
+Since then, up to 1.21.2 (2026-12-29): own albums, playlists and hearts; begun videos and recordings; statistics; a
 video's sound alone; photos, videos and audio each on one long page by date with the years at the edge
 (`Scrubber.tsx`); two fingers change the size of the grid (`Pinch.tsx`) and enlarge an open photo (`ZoomPhoto.tsx`,
 which then fetches the largest picture straight from Google); drawn covers and colours of the main folders, changed by
@@ -21,7 +21,7 @@ The site is dark unless a member picks light in the profile menu; the browser ke
 (`src/lib/theme.ts`), so it is per device.
 
 Two roles, admin and user, in the `members` table (`docs/METADATA.md`, "Members"). Admins have "Достъп" in the
-profile menu (`/members`): add, remove, change a role; also "Картинки на папките" (`/pictures`) and "Статистика" (`/statistics`). The Google sheet "Bhakti Gallery — достъп" was read once,
+profile menu (`/members`): add, remove, stop, change a role, join addresses (a pencil and a "⋯" menu at the right of each row); also "Картинки на папките" (`/pictures`) and "Статистика" (`/statistics`). The Google sheet "Bhakti Gallery — достъп" was read once,
 when the table was empty, and no longer decides anything.
 
 A developer's copy installs on a phone as a separate app with a blue icon (`src/app/manifest.ts`) and shows a blue
