@@ -2,6 +2,8 @@
 
 import { useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
 import { fileTitle, thumbUrl } from "@/lib/drive/types";
+import { AddDialog } from "./AddTo";
+import { Icon } from "./Icon";
 import { PhotoInfo } from "./PhotoInfo";
 
 const SWIPE_PX = 50;
@@ -20,12 +22,21 @@ export function PhotoViewer({ photos }: { photos: { id: string; name: string }[]
   // The photo whose large picture is here, or never will be.
   const [ready, setReady] = useState("");
   const [informed, setInformed] = useState(false);
+  // Photos ticked in the grid, while they are being chosen.
+  const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null);
+  const [adding, setAdding] = useState<string[] | null>(null);
   const photo = index === null ? undefined : photos[index];
 
   const move = (step: number) =>
     setIndex((i) =>
       i === null ? i : Math.min(Math.max(i + step, 0), photos.length - 1),
     );
+
+  function tick(id: string) {
+    const next = new Set(chosen);
+    if (!next.delete(id)) next.add(id);
+    setChosen(next);
+  }
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === "ArrowLeft") move(-1);
@@ -51,12 +62,35 @@ export function PhotoViewer({ photos }: { photos: { id: string; name: string }[]
 
   return (
     <>
+      <div className="choose" data-on={chosen ? "" : undefined}>
+        {chosen ? (
+          <>
+            <span role="status">Избрани: {chosen.size}</span>
+            <button key="add" type="button" className="soft-button strong" disabled={!chosen.size} onClick={() => setAdding([...chosen])}>
+              <Icon name="plus" />
+              Добави в албум
+            </button>
+            <button key="all" type="button" className="soft-button" onClick={() => setChosen(new Set(photos.map(({ id }) => id)))}>
+              Всички
+            </button>
+            <button key="stop" type="button" className="soft-button" onClick={() => setChosen(null)}>
+              Отказ
+            </button>
+          </>
+        ) : (
+          <button key="start" type="button" className="soft-button" onClick={() => setChosen(new Set())}>
+            Избери снимки
+          </button>
+        )}
+      </div>
       <ul className="photos sized">
         {photos.map(({ id, name }, i) => (
           <li key={id}>
             <button
               type="button"
+              aria-pressed={chosen ? chosen.has(id) : undefined}
               onClick={() => {
+                if (chosen) return tick(id);
                 setIndex(i);
                 dialog.current?.showModal();
               }}
@@ -92,6 +126,11 @@ export function PhotoViewer({ photos }: { photos: { id: string; name: string }[]
         onTouchEnd={onTouchEnd}
       >
         <div className="stage">
+          {photo && (
+            <button type="button" className="add" aria-label="Добави в албум" title="Добави в албум" onClick={() => setAdding([photo.id])}>
+              <Icon name="plus" />
+            </button>
+          )}
           <button
             type="button"
             className="about"
@@ -130,6 +169,17 @@ export function PhotoViewer({ photos }: { photos: { id: string; name: string }[]
           <PhotoInfo key={photo.id} id={photo.id} onLeave={() => dialog.current?.close()} />
         )}
       </dialog>
+      {/* Beside the viewer, not in it: its keys and swipes would turn the photos. */}
+      {adding && (
+        <AddDialog
+          kind="album"
+          files={adding}
+          onClose={(added) => {
+            setAdding(null);
+            if (added) setChosen(null);
+          }}
+        />
+      )}
     </>
   );
 }

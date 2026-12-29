@@ -114,6 +114,10 @@ export function TopNav() {
             {label}
           </Link>
         ))}
+        <Link href="/mine" aria-current={/^\/mine(\/|$)/.test(pathname) ? "page" : undefined}>
+          <Icon name="mine" />
+          Моите
+        </Link>
       </nav>
     </>
   );

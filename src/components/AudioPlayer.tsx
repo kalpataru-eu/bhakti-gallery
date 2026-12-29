@@ -3,17 +3,21 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { driveViewUrl, fileTitle } from "@/lib/drive/types";
 import { audioUrl, clock, createDeck } from "@/lib/player";
+import { AddButton } from "./AddTo";
 import { Icon } from "./Icon";
 
 const SKIP_S = 15;
 const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
 type Props = {
-  tracks: { id: string; name: string }[];
+  /** `note` says where it is from, when they are not of one folder. */
+  tracks: { id: string; name: string; note?: string }[];
   start: number;
+  /** Above the list. */
+  title?: string;
 };
 
-export function AudioPlayer({ tracks, start }: Props) {
+export function AudioPlayer({ tracks, start, title: heading = "Записи в папката" }: Props) {
   const audio = useRef<HTMLAudioElement>(null);
   const deck = useRef<ReturnType<typeof createDeck>>(null);
   const [{ index, failed }, setNow] = useState({ index: start, failed: false });
@@ -89,6 +93,7 @@ export function AudioPlayer({ tracks, start }: Props) {
           <Icon name="audio" />
         </span>
         <h1 title={track.name}>{title}</h1>
+        {track.note && <p>{track.note}</p>}
         <p className="place">
           Запис {index + 1} от {tracks.length}
           {waiting && playing && !failed && " · Зарежда…"}
@@ -198,11 +203,17 @@ export function AudioPlayer({ tracks, start }: Props) {
             />
           </label>
         </div>
+        <AddButton kind="playlist" files={[track.id]} />
       </section>
       <section className="queue">
-        <h2>Записи в папката</h2>
+        <div className="heading">
+          <h2>{heading}</h2>
+          {tracks.length > 1 && (
+            <AddButton kind="playlist" files={tracks.map(({ id }) => id)} label="Добави всички" />
+          )}
+        </div>
         <ol className="tracks" ref={list}>
-          {tracks.map(({ id, name }, i) => (
+          {tracks.map(({ id, name, note }, i) => (
             <li key={id}>
               <button
                 type="button"
@@ -211,7 +222,10 @@ export function AudioPlayer({ tracks, start }: Props) {
                 onClick={() => (i === index ? toggle() : go(i))}
               >
                 {i === index ? <Icon name={playing ? "pause" : "play"} /> : <span className="number">{i + 1}</span>}
-                <span>{fileTitle(name)}</span>
+                <span>
+                  {fileTitle(name)}
+                  {note && <small>{note}</small>}
+                </span>
               </button>
             </li>
           ))}

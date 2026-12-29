@@ -18,6 +18,10 @@ const PATHS = {
   open: "M9 6l6 6-6 6",
   grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   list: "M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10",
+  mine: "M6 3h12v18l-6-5-6 5z",
+  plus: "M12 5v14M5 12h14",
+  up: "M6 15l6-6 6 6",
+  down: "M6 9l6 6 6-6",
   panel: "M3 5h18v14H3zM9 5v14",
 };
 

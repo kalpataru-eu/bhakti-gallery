@@ -7,7 +7,7 @@ const COUNTED = ["photo", "video", "audio"] as const;
 const LABEL = { photo: "снимки", video: "видео", audio: "аудио" };
 
 /** Drive's picture; for a video, a frame of it. */
-function Thumb({ id }: { id: string }) {
+export function Thumb({ id }: { id: string }) {
   // eslint-disable-next-line @next/next/no-img-element -- no bytes through our server
   return <img src={thumbUrl(id, 480)} alt="" loading="lazy" referrerPolicy="no-referrer" />;
 }
