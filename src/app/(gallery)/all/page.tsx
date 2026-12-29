@@ -3,6 +3,7 @@ import { AudioGroups } from "@/components/AudioGroups";
 import { PhotosCard, VideoCard } from "@/components/Cards";
 import { Icon } from "@/components/Icon";
 import { PhotoViewer } from "@/components/PhotoViewer";
+import { PickAll, PickButton } from "@/components/Picking";
 import { SidePanel } from "@/components/SidePanel";
 import { ViewSwitch } from "@/components/ViewSwitch";
 import { getCatalog } from "@/lib/catalog";
@@ -92,6 +93,7 @@ export default async function AllPage({ searchParams }: Props) {
   };
 
   const show = (type: MediaKind, files: CatalogFile[]) => {
+    const own = files.filter((file) => !file.openInDrive).map(({ id }) => id);
     if (type === "photo") {
       return (
         <PhotoViewer
@@ -102,16 +104,19 @@ export default async function AllPage({ searchParams }: Props) {
     }
     if (type === "video") {
       return (
-        <ul className="cards sized">
-          {files.map((file) => (
-            <li key={file.id}>
-              <VideoCard id={file.id} name={file.name} note={where(file)} type={kind} />
-            </li>
-          ))}
-        </ul>
+        <>
+          {own.length > 0 && <PickAll kind="album" files={own} what="видеа" />}
+          <ul className="cards sized">
+            {files.map((file) => (
+              <li key={file.id}>
+                <VideoCard id={file.id} name={file.name} note={where(file)} type={kind} />
+              </li>
+            ))}
+          </ul>
+        </>
       );
     }
-    return (
+    const rows = (
       <ul className="rows">
         {files.map((file) => {
           const label = (
@@ -131,14 +136,23 @@ export default async function AllPage({ searchParams }: Props) {
                   <span className="note">Отвори в Drive</span>
                 </a>
               ) : (
-                <Link href={withType(`/a/${file.id}?f=${file.folder}`, kind)} prefetch={false}>
-                  {label}
-                </Link>
+                <>
+                  <Link href={withType(`/a/${file.id}?f=${file.folder}`, kind)} prefetch={false}>
+                    {label}
+                  </Link>
+                  <PickButton kind="playlist" id={file.id} title={fileTitle(file.name)} />
+                </>
               )}
             </li>
           );
         })}
       </ul>
+    );
+    return (
+      <>
+        {own.length > 0 && <PickAll kind="playlist" files={own} what="записи" />}
+        {rows}
+      </>
     );
   };
 

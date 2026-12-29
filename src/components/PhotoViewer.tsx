@@ -2,7 +2,11 @@
 
 import { useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
 import { fileTitle, thumbUrl } from "@/lib/drive/types";
+import { toggled } from "@/lib/picking";
+import { AddDialog } from "./AddTo";
+import { Icon } from "./Icon";
 import { PhotoInfo } from "./PhotoInfo";
+import { PickAll, setPicking, usePicking } from "./Picking";
 
 const SWIPE_PX = 50;
 
@@ -20,6 +24,10 @@ export function PhotoViewer({ photos }: { photos: { id: string; name: string }[]
   // The photo whose large picture is here, or never will be.
   const [ready, setReady] = useState("");
   const [informed, setInformed] = useState(false);
+  // While photos are being chosen, a tap ticks one instead of opening it.
+  const picking = usePicking("album");
+  const chosen = picking && new Set([...picking.have, ...picking.files]);
+  const [adding, setAdding] = useState<string | null>(null);
   const photo = index === null ? undefined : photos[index];
 
   const move = (step: number) =>
@@ -51,12 +59,16 @@ export function PhotoViewer({ photos }: { photos: { id: string; name: string }[]
 
   return (
     <>
+      <PickAll kind="album" files={photos.map(({ id }) => id)} what="снимки" />
       <ul className="photos sized">
         {photos.map(({ id, name }, i) => (
           <li key={id}>
             <button
               type="button"
+              aria-pressed={chosen ? chosen.has(id) : undefined}
+              data-there={picking?.have.includes(id) || undefined}
               onClick={() => {
+                if (picking) return setPicking(toggled(picking, id));
                 setIndex(i);
                 dialog.current?.showModal();
               }}
@@ -92,6 +104,11 @@ export function PhotoViewer({ photos }: { photos: { id: string; name: string }[]
         onTouchEnd={onTouchEnd}
       >
         <div className="stage">
+          {photo && (
+            <button type="button" className="add" aria-label="Добави в албум" title="Добави в албум" onClick={() => setAdding(photo.id)}>
+              <Icon name="plus" />
+            </button>
+          )}
           <button
             type="button"
             className="about"
@@ -130,6 +147,14 @@ export function PhotoViewer({ photos }: { photos: { id: string; name: string }[]
           <PhotoInfo key={photo.id} id={photo.id} onLeave={() => dialog.current?.close()} />
         )}
       </dialog>
+      {/* Beside the viewer, not in it: its keys and swipes would turn the photos. */}
+      {adding && (
+        <AddDialog
+          kind="album"
+          files={[adding]}
+          onClose={() => setAdding(null)}
+        />
+      )}
     </>
   );
 }

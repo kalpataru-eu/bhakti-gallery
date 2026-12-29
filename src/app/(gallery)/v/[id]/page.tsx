@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { AddButton } from "@/components/AddTo";
 import { VideoCard } from "@/components/Cards";
 import { folderPath } from "@/components/FolderPath";
 import { FolderShell } from "@/components/FolderShell";
@@ -29,7 +30,10 @@ export default async function VideoPage({ params, searchParams }: Props) {
   return (
     <FolderShell catalog={catalog} current={folder} type={type}>
       {await folderPath(item.id, type)}
-      <h1 className="video-title">{fileTitle(item.name)}</h1>
+      <div className="heading">
+        <h1 className="video-title">{fileTitle(item.name)}</h1>
+        <AddButton key={item.id} kind="album" files={[item.id]} />
+      </div>
       <div className="watch">
         {/* The ring turns behind the player and is covered once Drive has drawn it. */}
         <div className="video">

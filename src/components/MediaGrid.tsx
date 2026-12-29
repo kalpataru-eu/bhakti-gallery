@@ -13,6 +13,7 @@ import type { Catalog } from "@/lib/drive/catalog";
 import { FolderCard, VideoCard } from "./Cards";
 import { Icon } from "./Icon";
 import { PhotoViewer } from "./PhotoViewer";
+import { PickAll, PickButton } from "./Picking";
 import { ViewSwitch } from "./ViewSwitch";
 
 const HOME = "Начало";
@@ -69,7 +70,12 @@ function Row({ item, folderId, type }: RowProps) {
   // A shortcut is listed under its target's id, so the audio queue needs
   // to be told which folder this is.
   const from = item.kind === "audio" ? `?f=${folderId}` : "";
-  return <Link href={withType(`/${route}/${item.id}${from}`, type)}>{label}</Link>;
+  return (
+    <>
+      <Link href={withType(`/${route}/${item.id}${from}`, type)}>{label}</Link>
+      {item.kind === "audio" && <PickButton kind="playlist" id={item.id} title={fileTitle(item.name)} />}
+    </>
+  );
 }
 
 function Rows({ items, folderId, type }: Omit<RowProps, "item"> & { items: Item[] }) {
@@ -93,6 +99,7 @@ export function MediaGrid({ folder, crumbs, items, next, path, page, filter, cat
   const videos = items.filter((item) => item.kind === "video" && !item.openInDrive);
   const shown = new Set([...folders, ...photos, ...videos]);
   const files = items.filter((item) => !shown.has(item));
+  const audio = files.filter((item) => item.kind === "audio" && !item.openInDrive);
   const known = new Map(catalog?.folders.map((entry) => [entry.id, entry]));
 
   return (
@@ -127,6 +134,7 @@ export function MediaGrid({ folder, crumbs, items, next, path, page, filter, cat
           ))}
         </ul>
       )}
+      {videos.length > 0 && <PickAll kind="album" files={videos.map(({ id }) => id)} what="видеа" />}
       {videos.length > 0 && (
         <ul className="cards sized">
           {videos.map(({ id, name }) => (
@@ -143,6 +151,7 @@ export function MediaGrid({ folder, crumbs, items, next, path, page, filter, cat
           photos={photos.map(({ id, name }) => ({ id, name }))}
         />
       )}
+      {audio.length > 0 && <PickAll kind="playlist" files={audio.map(({ id }) => id)} what="записи" />}
       <Rows items={files} folderId={folder.id} type={type} />
       {/* A page can hold nothing to show and still not be the last one. */}
       {!items.length && (

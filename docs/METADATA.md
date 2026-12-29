@@ -50,6 +50,12 @@ alone see it, and it is not copied to Redis.
 page, and it holds for the folders inside too, unless they have their own. The rest of what the "i" on a photo
 shows (`/api/photo/[id]`) is read from Drive, or from the photo itself, when it is pressed; nothing is stored.
 
+## A member's own albums and playlists (built)
+`collections` and `collection_items` (`src/lib/collections.ts`, page `/mine`). An album takes photos and videos, a
+playlist audio. Only Drive ids are kept: names, and whether a file is still in the archive, come from `file_list`,
+so what leaves Public is no longer shown. They belong to an address and are seen by all addresses of that person,
+and by nobody else, admins included. Removing the member removes them.
+
 ## Changing tables (built)
 1. Add a file `db/migrations/0001_short_name.sql` (then `0002_…`), starting with the line `-- Up Migration`.
 2. `npm run db:migrate` applies it to your development database (`.env.local`). Check it.
