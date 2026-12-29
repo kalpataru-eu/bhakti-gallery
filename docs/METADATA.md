@@ -2,6 +2,18 @@
 
 Set up 2026-12-27. The site keeps its file list there; the only metadata yet is the places.
 
+## All tables
+| Table | Holds | Migration |
+|---|---|---|
+| `file_list` | the names of everything under Public, one row | 0001 |
+| `members`, `people` | who may enter and in what role; what an admin notes about a person | 0002, 0004, 0005, 0006 |
+| `places` | where the photos of a folder were taken | 0003 |
+| `collections`, `collection_items` | a member's own albums and playlists | 0007 |
+| `favorite_folders`, `favorite_files` | hearts | 0008, 0011 |
+| `progress` | where a video or a recording was left | 0009 |
+| `visits`, `views` | statistics | 0010 |
+| `folder_looks` | colour and photo of the main folders | 0012 |
+
 ## Where things are stored
 | What | Where |
 |---|---|
@@ -71,6 +83,16 @@ Videos under 2 minutes and audio under 10 are left out.
 `visits` (who came, when, for how long) and `views` (how many times a file was opened on a day), both filled by
 `/api/pulse` and shown to admins on `/statistics` (`src/lib/statistics.ts`). A view does not say whose it was, and
 must not: members are told so on `/privacy`. "Most popular" for everyone can be read from `views`.
+
+## Looks of the main folders (built)
+`folder_looks` holds only what an admin changed on `/pictures`: the colour behind a main folder's picture and, for a
+folder named after a person, a photo (a square JPEG up to 300 KB). What is not changed comes from `LOOKS` in
+`src/lib/folder-looks.ts`, by Drive folder id. The photos go to members only (`/api/folder-photo/[id]`) and never into
+git. Development has its own table: a colour tried there does not reach the live site.
+
+## Days of photos, videos and recordings (nothing stored)
+The day of a photo is the camera's, kept in `file_list`; of a video or a recording it is read from the file name
+(`src/lib/drive/label.ts`, `months.ts`). Without one it stands in the month or year of its folder, else last.
 
 ## Changing tables (built)
 1. Add a file `db/migrations/0001_short_name.sql` (then `0002_…`), starting with the line `-- Up Migration`.

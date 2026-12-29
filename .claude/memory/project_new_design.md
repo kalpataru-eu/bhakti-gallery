@@ -21,6 +21,15 @@ Decisions (Slavomir):
 - Links are not underlined, in menus and paths least of all (Slavomir, 2026-12-28).
 - The header has no link to vaisnava.org. Sign-out and the version are in the profile menu.
 
+Decisions of 2026-12-29 (Slavomir), live in 1.21.1:
+- No solution that costs extra (Vercel or anyone): no video or photo bytes through the server.
+- The test copy is for trials only; nothing done there may reach the live site.
+- The dark theme's accent is warm white, not pink; hearts stay pink.
+- Photos, videos and audio by date on one page with the years at the edge, as in Google Photos. On a phone all photos are of one size.
+- Main folders have drawn signs on dark, saturated, plain colours; a teacher's folder has the person's photo; Гита курс and Неделни програми carry the signs of their videos; Бхаджани a mridanga. The same colour stands in the side menu.
+- "Най-нови", "Продължи" and "Любими" are strips of one row on the start page.
+- Grid or list is off the pages (it crowds them) and only in the settings of admins, until decided otherwise. This replaces the choice at the top right above; the sizes stay there.
+
 The file list lives in Neon since 2026-12-28 (one gzipped row, `docs/METADATA.md`).
 
 Merged 2026-12-28 (PR 13) after a trial on an Android phone; the live list filled itself. Open: iPhone.
