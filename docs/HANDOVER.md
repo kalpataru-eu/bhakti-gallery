@@ -7,6 +7,12 @@ Live and working since 2026-12-28 (PR 13): Google and emailed-link sign-in for m
 views by theme and year, search, newest uploads, audio as bhajans, lectures and books, photo viewer, Drive's
 video player, audio player with play-next, installable on a phone. Merges to `main` deploy.
 
+Since then, up to 1.21.1 (2026-12-29): own albums, playlists and hearts; begun videos and recordings; statistics; a
+video's sound alone; photos, videos and audio each on one long page by date with the years at the edge
+(`Scrubber.tsx`); two fingers change the size of the grid (`Pinch.tsx`) and enlarge an open photo (`ZoomPhoto.tsx`,
+which then fetches the largest picture straight from Google); drawn covers and colours of the main folders, changed by
+admins on `/pictures`; "Настройки" (`/settings`), kept on the device. Grid or list is on trial there, for admins only.
+
 The views read one list of every file name, kept in the database (`docs/METADATA.md`, "The file list").
 Book covers are in the drive's `Admin/Covers`; `/api/cover/<name>` gives them to members only. A new one:
 put `<name>.jpg` there and add the name in `src/components/BookCover.tsx`.
@@ -15,19 +21,21 @@ The site is dark unless a member picks light in the profile menu; the browser ke
 (`src/lib/theme.ts`), so it is per device.
 
 Two roles, admin and user, in the `members` table (`docs/METADATA.md`, "Members"). Admins have "Достъп" in the
-profile menu (`/members`): add, remove, change a role. The Google sheet "Bhakti Gallery — достъп" was read once,
+profile menu (`/members`): add, remove, change a role; also "Картинки на папките" (`/pictures`) and "Статистика" (`/statistics`). The Google sheet "Bhakti Gallery — достъп" was read once,
 when the table was empty, and no longer decides anything.
 
 A developer's copy installs on a phone as a separate app with a blue icon (`src/app/manifest.ts`) and shows a blue
-bar on top of every page (`src/app/layout.tsx`).
+bar on top of every page (`src/app/layout.tsx`). It is for trials and must not touch the live site: it has its own database
+and list of members, and Drive is only read. Shared are the sign-in sessions in Redis.
 
 ## Do first
-1. Try an iPhone: audio with a locked screen, video. On Android, Slavomir tried both.
+1. Try an iPhone: audio with a locked screen, video, both pinches. On Android, Slavomir tried audio and video.
 2. Test the emailed sign-in link on the live site end to end. Never confirmed.
 
 ## Then
-- Photo viewer: scroll lock does not work, silent to screen readers, focus returns to the first
-  thumbnail, stops at the page end, no link back to page 1.
+- Search in the text of the lectures: not decided.
+- Photo viewer: silent to screen readers, focus returns to the first
+  thumbnail.
 - Audio player: no auto-skip after two failures, no back-to-folder link.
 - Shortcut folders do not play as one list.
 
