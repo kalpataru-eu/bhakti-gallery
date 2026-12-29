@@ -444,6 +444,25 @@ a[data-waiting]:not(.card-link, :has(> .icon))::after {
   }
 }
 
+/*
+ * On a touch screen Drive darkens a frame wider than tall, cuts its buttons off
+ * and stays dark until touched. In a frame a little taller than wide it does
+ * neither. Its buttons need some 400px across, so it is drawn larger and shrunk.
+ */
+@media (max-width: 30rem) and (orientation: portrait) {
+  .video {
+    aspect-ratio: 20 / 21;
+    overflow: hidden;
+  }
+
+  .video iframe {
+    width: 120%;
+    height: 120%;
+    transform: scale(calc(1 / 1.2));
+    transform-origin: 0 0;
+  }
+}
+
 .gallery .video-title {
   font-size: 1.25rem;
 }
@@ -2744,7 +2763,7 @@ body:has(> .picking) {
   opacity: 1;
 }
 
-/* All photos by year and month. */
+/* All photos by year and day. */
 .timeline {
   display: flex;
   flex-direction: column;

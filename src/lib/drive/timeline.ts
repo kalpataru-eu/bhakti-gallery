@@ -1,10 +1,12 @@
 import type { Catalog, CatalogFile } from "./catalog";
 
-export type Month = { month?: number; photos: CatalogFile[] };
+/** "2021-08-17"; without it, those whose day is not known. */
+export type Day = { day?: string; photos: CatalogFile[] };
+export type Month = { month?: number; days: Day[] };
 /** Without a year: those nothing is known about. */
 export type Year = { year?: number; months: Month[] };
 
-type Day = { year: number; month?: number; at: string };
+type Taken = { year: number; month?: number; at: string };
 
 /** "2021:08:17 17:07:55", as Drive gives it; a clock that was never set gives nothing. */
 export function takenAt(time: string | null | undefined, now = new Date().getFullYear()): string | undefined {
@@ -19,9 +21,21 @@ function monthOf(name: string, year: number): number | undefined {
   return found ? Number(found[1]) : undefined;
 }
 
+/** The photos of a month, already in order, day by day; the unknown day is last. */
+function daysOf(photos: CatalogFile[]): Day[] {
+  const days = new Map<string, CatalogFile[]>();
+  for (const photo of photos) {
+    const day = photo.taken?.slice(0, 10) ?? "";
+    const others = days.get(day);
+    if (others) others.push(photo);
+    else days.set(day, [photo]);
+  }
+  return [...days].sort(([a], [b]) => b.localeCompare(a)).map(([day, photos]) => ({ day: day || undefined, photos }));
+}
+
 /**
  * Photos of the whole archive by the day they were taken, newest first. Where
- * the camera noted none, the photo stands with the others of its folder.
+ * the camera noted none, the photo stands in the month of its folder, after the days.
  */
 export function timeline(catalog: Catalog, photos: CatalogFile[]): Year[] {
   const folders = new Map(catalog.folders.map((folder) => [folder.id, folder]));
@@ -31,7 +45,7 @@ export function timeline(catalog: Catalog, photos: CatalogFile[]): Year[] {
     if (taken && taken > (lastDay.get(folder) ?? "")) lastDay.set(folder, taken);
   }
 
-  function dayOf({ taken, folder, year }: CatalogFile): Day | undefined {
+  function dayOf({ taken, folder, year }: CatalogFile): Taken | undefined {
     const near = lastDay.get(folder);
     const at = taken ?? (near && (!year || near.startsWith(String(year))) ? near : undefined);
     if (at) return { year: Number(at.slice(0, 4)), month: Number(at.slice(5, 7)), at };
@@ -56,7 +70,7 @@ export function timeline(catalog: Catalog, photos: CatalogFile[]): Year[] {
     year: year || undefined,
     months: falling(months).map(([month, all]) => ({
       month: month || undefined,
-      photos: all.sort((a, b) => b.at.localeCompare(a.at)).map(({ photo }) => photo),
+      days: daysOf(all.sort((a, b) => b.at.localeCompare(a.at)).map(({ photo }) => photo)),
     })),
   }));
 }

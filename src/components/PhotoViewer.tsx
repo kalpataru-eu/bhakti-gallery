@@ -126,7 +126,7 @@ export function PhotoViewer({ photos, sections }: Props) {
 
   return (
     <>
-      {/* While choosing, each month has its own. */}
+      {/* While choosing, each day has its own. */}
       {!(sections && picking) && <PickAll kind="album" files={photos.map(({ id }) => id)} what="снимки" />}
       {sections
         ? sections.map(({ key, year, title, count }, i) => (
