@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { Card } from "@/components/Card";
+import { InstallApp } from "@/components/InstallApp";
 import { SignInForm } from "./form";
 
 export default async function SignIn({
@@ -16,6 +17,8 @@ export default async function SignIn({
   return (
     <Card>
       <h1>Вход</h1>
+      {/* Above the form: on an iPhone the installed app asks to sign in again. */}
+      <InstallApp />
       {error && (
         <p role="alert">
           {error === "link"
