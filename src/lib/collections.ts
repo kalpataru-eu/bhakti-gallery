@@ -12,6 +12,9 @@ export type Collection = { id: string; kind: CollectionKind; name: string; files
 export const parseKind = (value: unknown): CollectionKind | undefined =>
   value === "album" || value === "playlist" ? value : undefined;
 
+/** Where the member's own lists of a kind are. */
+export const mineHref = (kind?: CollectionKind) => (kind === "playlist" ? "/mine?tab=playlist" : "/mine");
+
 const isId = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 
 /** An album takes photos and videos, a playlist what our own player can play. */

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Thumb } from "@/components/Cards";
 import { Icon } from "@/components/Icon";
 import { getCatalog } from "@/lib/catalog";
-import { createCollections, present, type Collection } from "@/lib/collections";
+import { createCollections, mineHref, parseKind, present, type Collection } from "@/lib/collections";
 import { query } from "@/lib/db";
 import { requireMember } from "@/lib/member";
 import { CreateForm } from "./create";
@@ -10,15 +10,19 @@ import { CreateForm } from "./create";
 // The list of names is rebuilt after the response, within this limit.
 export const maxDuration = 300;
 
-const SECTIONS = [
-  ["album", "Моите албуми", "Събирайте на едно място снимки и видеа от архива."],
-  ["playlist", "Моите плейлисти", "Подредете записи, които да се пускат един след друг."],
+const TABS = [
+  ["album", "Албуми", "Събирайте на едно място снимки и видеа от архива."],
+  ["playlist", "Плейлисти", "Подредете записи, които да се пускат един след друг."],
 ] as const;
 
 /** A member's own albums and playlists; nobody else sees them. */
-export default async function MinePage() {
+export default async function MinePage({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
   const { email } = await requireMember();
+  const kind = parseKind((await searchParams).tab) ?? "album";
   const [catalog, all] = await Promise.all([getCatalog(), createCollections(query).all(email)]);
+
+  const own = all.filter((one) => one.kind === kind);
+  const hint = TABS.find(([one]) => one === kind)![2];
 
   const card = ({ id, kind, name, files }: Collection) => {
     const here = catalog ? present(kind, files, catalog) : [];
@@ -44,18 +48,21 @@ export default async function MinePage() {
     <div className="mine">
       <h1>Моите</h1>
       <p>Виждате ги само вие.</p>
-      {SECTIONS.map(([kind, title, hint]) => {
-        const own = all.filter((one) => one.kind === kind);
-        return (
-          <section key={kind}>
-            <h2>
-              {title} {own.length > 0 && <span className="number">{own.length}</span>}
-            </h2>
-            {own.length ? <ul className="cards">{own.map(card)}</ul> : <p>{hint}</p>}
-            <CreateForm kind={kind} />
-          </section>
-        );
-      })}
+      <ul className="filter" aria-label="Моите">
+        {TABS.map(([one, title]) => (
+          <li key={one}>
+            <Link href={mineHref(one)} aria-current={one === kind ? "page" : undefined}>
+              <Icon name={one === "playlist" ? "audio" : "photo"} />
+              {title} <span className="number">{all.filter((each) => each.kind === one).length}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <section>
+        {own.length ? <ul className="cards">{own.map(card)}</ul> : <p>{hint}</p>}
+        {/* Keyed, so that a half-typed name does not move to the other tab. */}
+        <CreateForm key={kind} kind={kind} />
+      </section>
     </div>
   );
 }

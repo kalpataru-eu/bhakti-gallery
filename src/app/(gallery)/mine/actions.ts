@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCatalog } from "@/lib/catalog";
-import { createCollections, MAX_FILES, MAX_NAME, parseKind, present } from "@/lib/collections";
+import { createCollections, MAX_FILES, MAX_NAME, mineHref, parseKind, present } from "@/lib/collections";
 import { query } from "@/lib/db";
 import { requireMember } from "@/lib/member";
 
@@ -105,7 +105,7 @@ export async function change(_: Reply, form: FormData): Promise<Reply> {
   } catch (error) {
     return failure(error);
   }
-  if (remove) redirect("/mine");
+  if (remove) redirect(mineHref(parseKind(form.get("kind"))));
   revalidatePath(`/mine/${id}`);
   return { message: form.has("rename") ? "Записано." : "" };
 }

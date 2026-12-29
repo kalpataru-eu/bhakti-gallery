@@ -6,7 +6,7 @@ import { PhotoViewer } from "@/components/PhotoViewer";
 import { FillButton } from "@/components/Picking";
 import { ViewSwitch } from "@/components/ViewSwitch";
 import { getCatalog } from "@/lib/catalog";
-import { createCollections, present } from "@/lib/collections";
+import { createCollections, mineHref, present } from "@/lib/collections";
 import { query } from "@/lib/db";
 import { requireMember } from "@/lib/member";
 import { Editor } from "./editor";
@@ -37,7 +37,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
         <nav aria-label="Път">
           <ol className="crumbs">
             <li>
-              <Link href="/mine">Моите</Link>
+              <Link href={mineHref(kind)}>{playlist ? "Моите плейлисти" : "Моите албуми"}</Link>
             </li>
           </ol>
         </nav>

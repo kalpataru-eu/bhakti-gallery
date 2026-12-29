@@ -49,7 +49,7 @@ it("does nothing for a stranger", async () => {
     () => addFiles("album", ["pic"], { id: ID }),
     () => create(NOTHING, form({ kind: "album", name: "А" })),
     () => change(NOTHING, form({ id: ID, remove: "1" })),
-    () => MinePage(),
+    () => MinePage({ searchParams: Promise.resolve({}) }),
     () => CollectionPage({ params: Promise.resolve({ id: ID }), searchParams: Promise.resolve({}) }),
   ]) {
     await expect(call()).rejects.toThrow("redirected");
