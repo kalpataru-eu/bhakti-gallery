@@ -130,6 +130,20 @@ export function buildCatalog(scan: NamedFile[], rootId: string, builtAt: number)
   return { builtAt, folders, files, kinds: folderKinds(scan, rootId) };
 }
 
+// Worked out once for each list of names.
+const parents = new WeakMap<Catalog, Map<string, string>>();
+
+/** The folder that a file or folder of the archive is in. */
+export function folderOf(catalog: Catalog, id: string): string | undefined {
+  let known = parents.get(catalog);
+  if (!known) {
+    known = new Map(catalog.folders.map((folder) => [folder.id, folder.parent]));
+    for (const file of catalog.files) known.set(file.id, file.folder);
+    parents.set(catalog, known);
+  }
+  return known.get(id);
+}
+
 export type Query = { words: string; kind?: MediaKind; theme?: string; year?: number; genre?: Genre };
 
 // Worked out once for each list of names.

@@ -3,8 +3,8 @@ import { fileTitle } from "./types";
 
 /** The folder under the root that holds the books. */
 const SHELF = /^книги$/i;
-// Folders that are a piece of a book, not a book: "Песен 3", "ВЕ-11-…".
-const PART = /(?:песен|част|глава|том|раздел|стих)[\s-]*\d|(?:ади|мадхя|антя)[\s-]*лила|^\p{Lu}{1,3}-\d/iu;
+// Folders that are a piece of a book, not a book: "Песен 3", "Година 7", "ВЕ-11-…", "5-Лъв (23.07.-23.08)".
+const PART = /(?:песен|част|глава|том|раздел|стих|година|проповеди)[\s-]*\d|(?:ади|мадхя|антя)[\s-]*лила|^\p{Lu}{1,3}-\d|^\d+-\p{L}+ \(\d\d\.\d\d\.-\d\d\.\d\d\.?\)/iu;
 const collator = new Intl.Collator("bg", { numeric: true });
 
 export type Book = { folder: CatalogFolder; title: string };
@@ -53,14 +53,17 @@ export function bookTitle(name: string): string {
   return title && title[0].toLocaleUpperCase("bg") + title.slice(1);
 }
 
-/** Every audio book: the highest folder whose own files or numbered pieces are its text. */
+/**
+ * Every audio book: the highest folder whose own files or numbered pieces are
+ * its text. A stray file does not make one book of a shelf of them.
+ */
 export function listBooks(catalog: Catalog): Book[] {
   const { byId, kids, own } = treeOf(catalog);
   const books: Book[] = [];
   const walk = (folder: CatalogFolder) => {
     const inside = kids.get(folder.id) ?? [];
     const pieces = inside.filter(({ name }) => PART.test(name)).length;
-    if (own.has(folder.id) || (inside.length && pieces * 2 >= inside.length)) {
+    if ((own.get(folder.id)?.length ?? 0) > inside.length - pieces || (inside.length && pieces * 2 >= inside.length)) {
       const title = bookTitle(folder.name) || bookTitle(byId.get(folder.parent)?.name ?? "");
       books.push({ folder, title: title || folder.name });
     } else inside.forEach(walk);

@@ -73,3 +73,28 @@ it("cleans titles", () => {
   expect(bookTitle("Скритото съкровище (аудио)")).toBe("Скритото съкровище");
   expect(chapterName([{ name: "a.mp3" }])).toBeUndefined();
 });
+
+it("years and signs are pieces of a book; a stray file does not join the books of a shelf", () => {
+  const folder = (id: string, name: string, parent: string): NamedFile => ({ id, name, mimeType: "application/vnd.google-apps.folder", parents: [parent] });
+  const audio = (id: string, parent: string): NamedFile => ({ id, name: `${id}.mp3`, mimeType: "audio/mpeg", parents: [parent] });
+  const shelf = buildCatalog(
+    [
+      folder("books", "Книги", "root"),
+      folder("sh", "7-Шаранагати", "books"),
+      folder("sh1", "Година 1", "sh"),
+      audio("a", "sh1"),
+      folder("bk", "Черната книга (студио)", "books"),
+      folder("lion", "5-Лъв (23.07.-23.08)", "bk"),
+      audio("b", "lion"),
+      folder("author", "7-Шридхара Махарадж", "books"),
+      audio("stray", "author"),
+      folder("one", "1-Златния Аватар (аудио)", "author"),
+      audio("c", "one"),
+      folder("two", "14-Сборник статии", "author"),
+      audio("d", "two"),
+    ],
+    "root",
+    1,
+  );
+  expect(listBooks(shelf).map(({ title }) => title).sort()).toEqual(["Златния Аватар", "Сборник статии", "Черната книга (студио)", "Шаранагати"]);
+});
