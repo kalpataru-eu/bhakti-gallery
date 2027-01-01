@@ -18,6 +18,11 @@ Twelve audio books are in another shared drive, behind shortcuts in "Книги/
 exactly those folders, by the SHA-256 of their ids (the repository is public); everything else outside Public stays
 hidden. Drive does not tell the parent of a file there, so it comes from the file list. To lend one more, add its sum.
 
+The sound is one `<audio>` element for the whole site (`src/lib/tapped-audio.ts`), started inside the tap, as an iPhone
+demands. `Listening.tsx` sits above the pages and holds the queue; `MiniPlayer.tsx` is the bar at the bottom and
+`PlayerSheet.tsx` the large player it opens. `src/lib/ahead.ts` gets the next recordings (up to 10, 60 MB in all) whole
+while the current one plays: a locked Android phone was seen to hold back every request of the page until it was unlocked.
+
 Book covers are in the drive's `Admin/Covers`; `/api/cover/<name>` gives them to members only. A new one:
 put `<name>.jpg` there and add the name in `src/components/BookCover.tsx`.
 
@@ -33,7 +38,7 @@ bar on top of every page (`src/app/layout.tsx`). It is for trials and must not t
 and list of members, and Drive is only read. Shared are the sign-in sessions in Redis.
 
 ## Do first
-1. Try an iPhone: audio with a locked screen, video, both pinches. On Android, Slavomir tried audio and video.
+1. Try audio with a locked screen, on an iPhone and on Android: long recordings may still stop there. On the iPhone also video, both pinches. On Android, Slavomir tried audio and video.
 2. Test the emailed sign-in link on the live site end to end. Never confirmed.
 
 ## Then

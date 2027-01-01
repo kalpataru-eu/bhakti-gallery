@@ -41,6 +41,8 @@ export default async function AudioPage({ params, searchParams }: Props) {
 
   const left = placesOf(await begun(query, email), [item.id, ...tracks.map((track) => track.id)]);
 
+  const folder = (await library.locate(item.id))?.folders.at(-1)?.name.trim();
+  const search = new URLSearchParams({ ...(from && { f: from }), ...(typeof type === "string" && { type }) }).toString();
   const player = (
     <AudioPlayer
       // Another address is another list: start the player afresh.
@@ -49,6 +51,9 @@ export default async function AudioPage({ params, searchParams }: Props) {
       start={Math.max(start, 0)}
       left={left}
       play={play === "1"}
+      from={folder}
+      title={folder}
+      search={search}
     />
   );
   const path = await folderPath(item.id, parseType(type));

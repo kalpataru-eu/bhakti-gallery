@@ -4,7 +4,10 @@ import { Brand } from "@/components/Brand";
 import { InstallApp } from "@/components/InstallApp";
 import { LinkWait } from "@/components/LinkWait";
 import { PickingBar } from "@/components/Picking";
+import { PlayerSheet } from "@/components/PlayerSheet";
 import { Pulse } from "@/components/Pulse";
+import { Listening } from "@/components/Listening";
+import { MiniPlayer } from "@/components/MiniPlayer";
 import { TopNav } from "@/components/TopNav";
 import { currentProfile } from "@/lib/member";
 import "./gallery.css";
@@ -13,7 +16,7 @@ import "./gallery.css";
 export default async function GalleryLayout({ children }: { children: React.ReactNode }) {
   const profile = await currentProfile();
   return (
-    <>
+    <Listening>
       <header className="top">
         <Brand />
         {/* Reads the address only; the pages below stay outside this boundary. */}
@@ -25,8 +28,10 @@ export default async function GalleryLayout({ children }: { children: React.Reac
       </header>
       {profile && <InstallApp closable />}
       <main className="gallery">{children}</main>
+      {profile && <MiniPlayer />}
+      {profile && <PlayerSheet />}
       {profile && <PickingBar />}
       {profile && <Pulse />}
-    </>
+    </Listening>
   );
 }

@@ -61,7 +61,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
               : "Албумът е празен. Натиснете „Добави снимки и видеа“, минете през папките и отбележете каквото искате."}
           </p>
         ) : playlist ? (
-          files.length > 0 && <AudioPlayer key={id} tracks={short} start={0} left={left} title="Записи в плейлиста" />
+          files.length > 0 && <AudioPlayer key={id} tracks={short} start={0} left={left} from={name} page={`/mine/${id}`} title="Записи в плейлиста" />
         ) : (
           <>
             {videos.length > 0 && (
