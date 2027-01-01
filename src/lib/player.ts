@@ -24,6 +24,7 @@ export type DeckAudio = {
   src: string;
   currentTime: number;
   readonly paused: boolean;
+  readonly readyState: number;
   load(): void;
   play(): Promise<void>;
 };
@@ -49,18 +50,32 @@ export function createDeck(
   // A refused play leaves the controls to start it; a broken file fires `error`.
   const play = () => void audio.play().catch(() => {});
 
-  function load(to: number, start: boolean) {
+  /** `held`: the element has this file already, just asked for or being listened to. */
+  function load(to: number, start: boolean, held?: "loading" | "going") {
     if (to < 0 || to >= ids.length) return;
     index = to;
     retriedAt = null;
-    resume = leftAt(ids[to]) || null;
-    audio.src = url(ids[to]);
+    resume = held === "going" ? null : leftAt(ids[to]) || null;
+    if (!held) audio.src = url(ids[to]);
     onChange(index, false);
+    // Its metadata may have come before anyone listened for it.
+    if (held && audio.readyState > 0) loaded();
     if (start) play();
+  }
+
+  function loaded() {
+    if (resume !== null) audio.currentTime = resume;
+    resume = null;
   }
 
   return {
     load,
+    /** Asks for the file anew, from where it stopped; `url` may have a better copy by now. */
+    again() {
+      resume = audio.currentTime || resume;
+      audio.src = url(ids[index]);
+      play();
+    },
     ended() {
       const next = nextTrack(ids, ids[index]);
       if (next !== null) load(index + 1, true);
@@ -75,10 +90,7 @@ export function createDeck(
       if (!paused) play();
     },
     /** `loadedmetadata`: a position set any earlier can be lost. */
-    loaded() {
-      if (resume !== null) audio.currentTime = resume;
-      resume = null;
-    },
+    loaded,
     /** `timeupdate`. Waiting a little stops a broken spot retrying for ever. */
     progressed() {
       if (retriedAt !== null && audio.currentTime > retriedAt + RECOVERED_S) {

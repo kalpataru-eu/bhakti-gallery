@@ -66,7 +66,7 @@ it("says what is left", () => {
 });
 
 it("starts a recording where it was left, and after an error too", () => {
-  const audio: DeckAudio = { src: "", currentTime: 0, paused: true, load() {}, play: async () => {} };
+  const audio: DeckAudio = { src: "", currentTime: 0, paused: true, readyState: 0, load() {}, play: async () => {} };
   const deck = createDeck(audio, ["a", "b"], (id) => id, () => {}, (id) => (id === "a" ? 300 : undefined));
   deck.load(0, false);
   deck.error();

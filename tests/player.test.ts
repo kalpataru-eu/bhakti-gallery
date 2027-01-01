@@ -167,13 +167,12 @@ describe("player pages", () => {
     }
   });
 
-  it("show a list, previous and next, and no download", async () => {
+  it("show the list, its folder and no browser's player", async () => {
     const out = await html(open(AudioPage, "one"));
-    expect(out).toContain('controlsList="nodownload"');
+    expect(out).not.toContain("<audio");
+    expect(out).toContain("<h2>Public</h2>");
     expect(out).toContain("1.mp3");
     expect(out).toContain("10.mp3");
-    expect(out).toContain('aria-label="Предишен запис"');
-    expect(out).toContain('aria-label="Следващ запис"');
     expect(out).not.toContain("Отвори в Drive");
   });
 
@@ -208,6 +207,7 @@ describe("deck", () => {
       src: "",
       currentTime: 0,
       paused: true,
+      readyState: 0,
       load: vi.fn(() => {
         audio.currentTime = 0;
         audio.paused = true;
@@ -316,5 +316,17 @@ describe("deck", () => {
     player.load(2, true);
     expect(audio.src).toBe("");
     expect(seen).toEqual([]);
+  });
+
+  it("asks for a stuck file anew, from where it stopped", () => {
+    const { audio, player } = deck();
+    player.load(0, true);
+    audio.currentTime = 70;
+    audio.src = "gone";
+    player.again();
+    expect(audio.src).not.toBe("gone");
+    player.loaded();
+    expect(audio.currentTime).toBe(70);
+    expect(audio.paused).toBe(false);
   });
 });
