@@ -14,6 +14,10 @@ which then fetches the largest picture straight from Google); drawn covers and c
 admins on `/pictures`; "Настройки" (`/settings`), kept on the device. Grid or list is on trial there, for admins only.
 
 The views read one list of every file name, kept in the database (`docs/METADATA.md`, "The file list").
+Twelve audio books are in another shared drive, behind shortcuts in "Книги/Аудио Книги". `src/lib/drive/lent.ts` names
+exactly those folders, by the SHA-256 of their ids (the repository is public); everything else outside Public stays
+hidden. Drive does not tell the parent of a file there, so it comes from the file list. To lend one more, add its sum.
+
 Book covers are in the drive's `Admin/Covers`; `/api/cover/<name>` gives them to members only. A new one:
 put `<name>.jpg` there and add the name in `src/components/BookCover.tsx`.
 

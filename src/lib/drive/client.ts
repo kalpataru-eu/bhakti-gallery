@@ -2,12 +2,14 @@ import { auth, drive } from "@googleapis/drive";
 import { serviceAccount } from "../env";
 import { memoryKV, upstashKV, type KV } from "../kv";
 import { cameraName, readExif, type PhotoDetails } from "../photo-info";
+import type { NamedFile } from "./catalog";
 import { createCovers } from "./covers";
+import { scanLent, withLent } from "./lent";
 import { createLibrary } from "./library";
 import { createTypeIndex, type ScanFile } from "./type-index";
 import { isDriveId, type DriveApi, type RawFile } from "./types";
 
-/** The "Public" folder. Nothing outside it is ever shown, but for the book covers. */
+/** The "Public" folder. Nothing outside it is ever shown, but for the book covers and the lent books (`lent.ts`). */
 export const ROOT_ID = "11UtL96J_VNquozEXiqGXbsvCG5dSN-QY";
 /** "Admin/Covers": closed to the public, read by the service account only. */
 const COVERS_ID = "16oADPMYNzkSlHiPgMww7WNrUDATFaAd1";
@@ -145,17 +147,24 @@ export function googleDriveApi(): DriveApi {
 }
 
 /**
- * Every file and folder the service account can see, trashed ones left out.
+ * Every file and folder the service account can see, trashed ones left out, and
+ * the lent books (`lent.ts`), which no search finds.
  * Takes about a minute, so it never runs inside a request.
  */
 export async function scanDrive(): Promise<ScanFile[]> {
+  const files = await listAll("trashed=false");
+  const lent = await scanLent(files, googleDriveApi().get, (id) => listAll(`trashed=false and '${id}' in parents`));
+  return files.concat(lent);
+}
+
+async function listAll(q: string): Promise<NamedFile[]> {
   const client = googleClient();
-  const files: ScanFile[] = [];
+  const files: NamedFile[] = [];
   let pageToken: string | undefined;
   do {
     const { data } = await client.files.list(
       {
-        q: "trashed=false",
+        q,
         corpora: "allDrives",
         pageSize: 1000,
         pageToken,
@@ -167,7 +176,7 @@ export async function scanDrive(): Promise<ScanFile[]> {
     );
     // A partial answer would hide folders that do hold something.
     if (data.incompleteSearch) throw new Error("Incomplete Drive search");
-    files.push(...((data.files ?? []) as ScanFile[]));
+    files.push(...((data.files ?? []) as NamedFile[]));
     pageToken = data.nextPageToken ?? undefined;
   } while (pageToken);
   return files;
@@ -216,10 +225,17 @@ function driveApi() {
   return cachedApi;
 }
 
+/** The folder a file is in, by the file list. Imported late: the list is built with this module. */
+async function folderInList(id: string): Promise<string | undefined> {
+  const [{ getCatalog }, { folderOf }] = await Promise.all([import("../catalog"), import("./catalog")]);
+  const catalog = await getCatalog();
+  return catalog ? folderOf(catalog, id) : undefined;
+}
+
 let library: ReturnType<typeof createLibrary> | undefined;
 
 export function getLibrary() {
-  library ??= createLibrary(driveApi(), ROOT_ID);
+  library ??= createLibrary(withLent(driveApi(), folderInList), ROOT_ID);
   return library;
 }
 
